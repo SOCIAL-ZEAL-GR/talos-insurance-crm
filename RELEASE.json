@@ -7,7 +7,7 @@
   "runtime_node_required": false,
   "schema_change": false,
   "contains_real_customer_data": false,
-  "validation_file": "tests/INTERFACE_VALIDATION.json",
+  "validation_file": "tests/STAGING_INSTALLER_VALIDATION.json",
   "deployment_status": "Not deployed to live PHP hosting",
   "assistant": "Local navigation guide; no AI/document analysis provider connected",
   "changes": [
@@ -18,5 +18,8 @@
     "Operational office overview with scoped SQL counts and renewal values",
     "Shared workspace styling and transparent clickable 3D paperclip character",
     "Explicit success feedback after record save"
-  ]
+  ],
+  "distribution": "Full clean installer for isolated staging; not a production upgrade",
+  "installation_instructions": "START_HERE.el.txt",
+  "fresh_install_schema_included": true
 }
