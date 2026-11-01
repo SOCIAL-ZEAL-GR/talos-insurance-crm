@@ -426,6 +426,7 @@ function action(string $a): never
                 }
             }
             audit("customer.saved", $id);
+            flash("Τα στοιχεία αποθηκεύτηκαν.");
             redirect("customer", ["id" => $id]);
         case "note-save":
             need("notes.create");
@@ -498,6 +499,7 @@ function action(string $a): never
                 );
             }
             audit("policy.saved", $id);
+            flash("Το συμβόλαιο αποθηκεύτηκε.");
             redirect("policy", ["id" => $id]);
         case "coverage-save":
             need("coverage.edit");

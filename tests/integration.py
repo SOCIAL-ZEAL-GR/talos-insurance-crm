@@ -11,7 +11,12 @@ shutil.copytree(SOURCE,APP,ignore=shutil.ignore_patterns('local.php','*.token','
 sink=None;children=[];checks=[];env=dict(os.environ);password=secrets.token_urlsafe(22)
 def port():
  s=socket.socket();s.bind(('127.0.0.1',0));p=s.getsockname()[1];s.close();return p
-def run(args,**kwargs):return subprocess.run(args,env=env,capture_output=True,text=True,check=True,**kwargs)
+def run(args,**kwargs):
+ r=subprocess.run(args,env=env,capture_output=True,text=True,**kwargs)
+ if r.returncode:
+  print(r.stdout[-3000:],r.stderr[-3000:],flush=True)
+  r.check_returncode()
+ return r
 TODAY=run([PHP,'-r','date_default_timezone_set("Europe/Athens"); echo date("Y-m-d");']).stdout
 def check(label,condition=True):
  assert condition,label;checks.append(label);print('PASS '+label,flush=True)
@@ -72,7 +77,7 @@ try:
  r=reader.post(BASE,data={'action':'customer-save','csrf':csrf(reader.get(BASE).text),'name':'NO WRITE'});check('reader POST write rejected',sql('SELECT COUNT(*) FROM customers')==before)
  r=a.post(BASE,data={'action':'customer-save','csrf':'wrong','name':'CSRF'});check('CSRF write rejected',sql('SELECT COUNT(*) FROM customers')==before)
  post(a,'customer-save',{'id':ids['B']['customer'],'name':'Cross tenant','email':'bad@example.test'});check('cross-office customer write denied',sql("SELECT name FROM customers WHERE id='"+ids['B']['customer']+"'")=='Συνθετικός πελάτης B')
- post(a,'note-save',{'id':ids['A']['customer'],'body':'<script>alert(1)</script>'});r=a.get(BASE+'?page=customer&id='+ids['A']['customer']);check('notes store author and escape XSS','&lt;script&gt;' in r.text and '<script>alert(1)</script>' not in r.text)
+ post(a,'note-save',{'id':ids['A']['customer'],'body':'<script>alert(1)</script>'});r=a.get(BASE+'?page=customer&id='+ids['A']['customer']+'&tab=notes');check('notes store author and escape XSS','&lt;script&gt;' in r.text and '<script>alert(1)</script>' not in r.text)
  # Real file upload stays private. Customer B cannot read it.
  pdf=b'%PDF-1.4\n1 0 obj <</Type /Catalog>> endobj\n%%EOF'
  post(a,'document-upload',{'customer_id':ids['A']['customer']},files={'file':('test.pdf',pdf,'application/pdf')});doc=sql('SELECT id FROM documents LIMIT 1');check('private upload stored',len(doc)==32)
@@ -332,19 +337,19 @@ try:
  run(['python3',str(APP/'tests/test_bluebyte_native.py'),'--fixture',str(native_fixture)])
  native_result=json.loads(run([PHP,str(APP/'tests/native-bluebyte.php'),ids['A']['office'],ids['B']['office'],str(native_fixture)]).stdout)
  for label in native_result['checks']:check(label)
- native_card=a.get(BASE+'?page=customer&id='+native_result['native_customer_id']).text
+ native_card=a.get(BASE+'?page=customer&id='+native_result['native_customer_id']+'&tab=source_history').text
  check('native customer history is visible in correct customer card','source_history' in native_card and 'Στοιχεία πηγής' in native_card)
- native_policy=a.get(BASE+'?page=policy&id='+native_result['native_policy_id']).text
+ native_policy=a.get(BASE+'?page=policy&id='+native_result['native_policy_id']+'&tab=history').text
  check('native original profile and secondary contacts are visible',all(x in native_card for x in ['BlueByte · Στοιχεία πηγής και όλες οι διευθύνσεις','Τηλέφωνο 2','Email 2']))
- check('native profile cannot cross office', 'BlueByte · Στοιχεία πηγής και όλες οι διευθύνσεις' not in b.get(BASE+'?page=customer&id='+native_result['native_customer_id']).text)
+ check('native profile cannot cross office', 'BlueByte · Στοιχεία πηγής και όλες οι διευθύνσεις' not in b.get(BASE+'?page=customer&id='+native_result['native_customer_id']+'&tab=source_history').text)
  check('native endorsements are visible within linked policy','Πρόσθετη πράξη' in native_policy and 'Μεταβολή Π.Π.' in native_policy)
- money_form=a.get(BASE+'?page=policy&id='+ids['A']['policy']).text
+ money_form=a.get(BASE+'?page=policy&id='+ids['A']['policy']+'&tab=edit').text
  check('money fields render Greek grouping hint and decimal keyboard', 'placeholder="1.234,56"' in money_form and 'inputmode="decimal"' in money_form)
  money_data=json.loads(sql("SELECT JSON_OBJECT('id',id,'customer_id',customer_id,'number',number,'title',title,'description',COALESCE(description,''),'insurer',COALESCE(insurer,''),'branch',COALESCE(branch,''),'starts_on',COALESCE(starts_on,''),'expires_on',expires_on,'management',management) FROM policies WHERE id='"+ids['A']['policy']+"'"))
  money_data.update(gross='1.234,56',net='1.000,00',commission='10,00')
  post(a,'policy-save',money_data)
  check('Greek grouped money form submits exact cents',sql("SELECT gross_cents FROM policies WHERE id='"+ids['A']['policy']+"'")=='123456')
- check('saved form redisplays grouped two-decimal amount','value="1.234,56"' in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text)
+ check('saved form redisplays grouped two-decimal amount','value="1.234,56"' in a.get(BASE+'?page=policy&id='+ids['A']['policy']+'&tab=edit').text)
  money_data.update(gross='240,00',net='200,00');post(a,'policy-save',money_data)
  for label in drive_adapter['checks']:check(label)
 
@@ -354,8 +359,23 @@ try:
  check('settings seven tabs and original navigation labels',all(x in html for x in ['Γενικά','Ασφάλεια','Mail server','Εγγραφές','Χρεώσεις','Σύνδεσμοι','Σύστημα','Χρήστες &amp; ρόλοι','Αντίγραφα &amp; επαναφορά']))
  check('users and roles share sidebar section','aria-current="page" href="/index.php?page=users"' in owner.get(BASE+'?page=roles').text)
  post(owner,'settings-section-save',{'section':'links','return_tab':'links','terms':'/terms','privacy':'/privacy','help':'/help','status':'/status'})
- check('customer card includes source-style sections',all(x in a.get(BASE+'?page=customer&id='+ids['A']['customer']).text for x in ['class="tl-hero"','data-client-panel="notes"','data-client-panel="acceptances"']))
+ check('customer card includes source-style sections',all(x in a.get(BASE+'?page=customer&id='+ids['A']['customer']).text for x in ['class="tl-hero"','tab=notes','tab=acceptances','tab=edit']))
  check('original relative legal links save', '/terms' in sql("SELECT value FROM settings WHERE name='policy_links' AND scope_id='platform'"))
+ # Exercise list state and record sections against the real HTTP/SQL backend.
+ for i in range(25):
+  sql("INSERT INTO customers(id,office_id,name,email,phone,created_at,updated_at) VALUES(REPLACE(UUID(),'-',''),'"+ids['A']['office']+"','Pagination "+str(i).zfill(2)+"','pagination"+str(i)+"@example.test','2123456789',UTC_TIMESTAMP(),UTC_TIMESTAMP())")
+ list_first=a.get(BASE+'?page=customers&q=Pagination&sort=name_desc&size=10').text
+ list_second=a.get(BASE+'?page=customers&q=Pagination&sort=name_desc&size=10&p=2').text
+ check('numbered pagination reports exact first range','1–10 από 25 εγγραφές' in list_first and 'Σελίδα 1 από 3' in list_first)
+ check('second page changes records and preserves list state','11–20 από 25 εγγραφές' in list_second and 'Pagination 24' not in list_second and 'sort=name_desc' in list_second and 'q=Pagination' in list_second)
+ check('out-of-range page clamps to final page','21–25 από 25 εγγραφές' in a.get(BASE+'?page=customers&q=Pagination&size=10&p=999').text)
+ check('phone search uses real customer phone field','1–10 από 25 εγγραφές' in a.get(BASE+'?page=customers&q=2123456789&size=10').text)
+ check('list GET selects have automatic-apply hook','data-auto-filter' in list_first and 'Καθαρισμός' in list_first)
+ check('policy date filters and date sorts are available',all(x in a.get(BASE+'?page=policies').text for x in ['period=current','period=past','value="expiry"','value="expiry_desc"']))
+ check('policy opens read-only summary by default','Ταυτότητα συμβολαίου' in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text and 'name="gross"' not in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text)
+ check('limited reader cannot open editing section','name="gross"' not in reader.get(BASE+'?page=policy&id='+ids['A']['policy']+'&tab=edit').text)
+ check('policy coverage and document sections are separate',all(x in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text for x in ['tab=coverage','tab=documents','tab=history']))
+ check('paperclip help is explicitly a navigation guide','Οδηγός χρήσης εφαρμογής' in list_first and 'Δεν αναλύει συμβόλαια ή καλύψεις με AI' in list_first)
  preview=ROOT.parent/'php-settings-preview';(preview/'assets').mkdir(parents=True,exist_ok=True)
  for scope,client,pages in [
    ('platform',owner,['overview','analytics','offices','users','roles','subscriptions','plans','usage','integrations','jobs','audit','backups','announcements','releases']),

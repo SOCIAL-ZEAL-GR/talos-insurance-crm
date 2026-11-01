@@ -504,6 +504,7 @@ function blueByteHistoryPanel(array $customer, ?array $policy = null): string
             ? linkTo("Προηγούμενες πράξεις", $route, [
                 "id" => $id,
                 "history_page" => $page - 1,
+                "tab" => $policy ? "history" : "source_history",
             ])
             : "") .
         " " .
@@ -511,6 +512,7 @@ function blueByteHistoryPanel(array $customer, ?array $policy = null): string
             ? linkTo("Επόμενες πράξεις", $route, [
                 "id" => $id,
                 "history_page" => $page + 1,
+                "tab" => $policy ? "history" : "source_history",
             ])
             : "");
     return $profile .

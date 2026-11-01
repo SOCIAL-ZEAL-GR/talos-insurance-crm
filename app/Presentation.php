@@ -386,7 +386,7 @@ function renderWorkspace(string $page, string $key, string $body): void
         $base .
         "/assets/app.css?v=" .
         e(VERSION) .
-        '"><script defer src="' .
+        '"><link rel="stylesheet" href="' . $base . '/assets/workspace.css?v=' . e(VERSION) . '"><script defer src="' .
         $base .
         "/assets/talos-icons.js?v=" .
         e(VERSION) .
@@ -463,7 +463,7 @@ function renderWorkspace(string $page, string $key, string $body): void
         $notice .
         uiSectionTabs($key) .
         $body .
-        "</main><footer>TALOS · " .
+        "</main>" . uiAssistant() . "<footer>TALOS · " .
         e(VERSION) .
         " · " .
         e($env) .
@@ -537,47 +537,14 @@ function uiCustomerHero(array $c): string
         "</h2><small>" .
         e($c["city"]) .
         "</small></div></div>" .
-        uiDetails([
-            "Email" => $c["email"],
-            "Τηλέφωνο" => $c["mobile"] ?: $c["phone"],
-            "Διεύθυνση" => $c["address"],
-            "Ημερομηνία εγγραφής" => $c["registered_on"],
-            "Προτιμώμενη επικοινωνία" =>
-                ["email" => "Email", "phone" => "Τηλέφωνο", "sms" => "SMS"][
-                    $c["channel"]
-                ] ?? $c["channel"],
-            "Αποδοχή προωθητικής επικοινωνίας" => $c["communication_consent"]
-                ? "Ναι"
-                : "Δεν έχει δοθεί",
-        ]) .
-        "</section>";
+        '<div class="hero-contact"><span>' . e($c['email'] ?: 'Δεν έχει καταγραφεί email') . '</span><span>' . e($c['mobile'] ?: $c['phone'] ?: 'Δεν έχει καταγραφεί τηλέφωνο') . '</span></div></section>';
+
 }
 function uiClientPanels(array $sections): string
 {
-    $s = '<div class="tl-tabs customer-tabs" aria-label="Καρτέλες πελάτη">';
-    foreach ($sections as $key => [$title, $content]) {
-        $s .=
-            '<a class="tl-tab" data-client-tab="' .
-            e($key) .
-            '" href="#customer-' .
-            e($key) .
-            '">' .
-            e($title) .
-            "</a>";
-    }
-    $s .= "</div>";
-    foreach ($sections as $key => [$title, $content]) {
-        $s .=
-            '<section id="customer-' .
-            e($key) .
-            '" data-client-panel="' .
-            e($key) .
-            '">' .
-            $content .
-            "</section>";
-    }
-    return $s;
+    return uiRecordSections($sections);
 }
+
 function uiOfficeChecks(): string
 {
     $s = "";

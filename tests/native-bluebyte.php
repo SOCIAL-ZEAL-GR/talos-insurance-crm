@@ -65,7 +65,7 @@ testNative(
     "native verified past endorsement changes premium and coverage without future change",
     (int) $p["gross_cents"] === 12000 &&
         (int) $p["net_cents"] === 10000 &&
-        (int) one("SELECT sum_cents FROM coverages WHERE policy_id=?", [
+        (int) one("SELECT sum_cents FROM coverages WHERE policy_id=? AND label='Liability'", [
             $p["id"],
         ])["sum_cents"] === 20000000,
 );

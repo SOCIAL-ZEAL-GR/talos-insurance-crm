@@ -428,49 +428,12 @@ function overviewView(): string
         }
         return $s;
     }
-    [$cl, $args] = customerClause();
-    $oid = officeId();
-    $count = (int) q("SELECT COUNT(*) FROM policies WHERE office_id=?" . $cl, [
-        $oid,
-        ...$args,
-    ])->fetchColumn();
-    $pending = (int) q(
-        "SELECT COUNT(*) FROM payments WHERE office_id=? AND status=?" . $cl,
-        [$oid, "reported", ...$args],
-    )->fetchColumn();
-    $s =
-        '<div class="tl-metrics">' .
-        (!isPortal()
-            ? metric(
-                "Πελάτες",
-                q(
-                    "SELECT COUNT(*) FROM customers WHERE office_id=?" .
-                        customerClause("id")[0],
-                    [$oid, ...customerClause("id")[1]],
-                )->fetchColumn(),
-                "customers",
-            )
-            : "") .
-        metric("Συνολικά συμβόλαια", $count, "policies") .
-        metric(
-            "Λήξεις 30 ημερών",
-            q(
-                "SELECT COUNT(*) FROM policies WHERE office_id=? AND expires_on BETWEEN ? AND ? AND management<>?" .
-                    $cl,
-                [
-                    $oid,
-                    today(),
-                    date("Y-m-d", strtotime("+30 days")),
-                    "cancelled",
-                    ...$args,
-                ],
-            )->fetchColumn(),
-            "renewals",
-        ) .
-        metric("Εκκρεμότητες · πληρωμές προς έλεγχο", $pending, "payments") .
-        "</div>";
-    if (!isPortal() && can("analytics.view")) {
-        $s .= analyticsView(true);
+    if (!isPortal() && can('policies.view') && can('customers.view')) {
+        $s = uiPortfolioOverview();
+    } else {
+        [$cl,$args]=customerClause();
+        $count=(int)q('SELECT COUNT(*) FROM policies WHERE office_id=?'.$cl,[officeId(),...$args])->fetchColumn();
+        $s='<div class="tl-metrics">'.metric('Τα συμβόλαιά μου',$count,'policies').'</div>';
     }
     $rs = rows(
         "SELECT title,body FROM announcements WHERE published=1 AND (expires_on IS NULL OR expires_on>=?) ORDER BY created_at DESC LIMIT 5",
@@ -727,37 +690,7 @@ function officesView(): string
 }
 function listFilter(string $page): array
 {
-    $size = (int) ($_GET["size"] ?? 20);
-    if (!in_array($size, [10, 20, 50, 100], true)) {
-        $size = 20;
-    }
-    $number = max(1, (int) ($_GET["p"] ?? 1));
-    $search = mb_substr(trim((string) ($_GET["q"] ?? "")), 0, 150);
-    $sort = (string) ($_GET["sort"] ?? "name");
-    $form =
-        '<form method="get" class="filters tl-toolbar"><input type="hidden" name="page" value="' .
-        e($page) .
-        '">' .
-        field("q", "Αναζήτηση", $search) .
-        select(
-            "sort",
-            "Κατάταξη",
-            [
-                "name" => "Αλφαβητικά Α–Ω",
-                "name_desc" => "Αλφαβητικά Ω–Α",
-                "created" => "Πρόσφατη καταχώριση",
-                "id" => "ID",
-            ],
-            $sort,
-        ) .
-        select(
-            "size",
-            "Εγγραφές",
-            [10 => 10, 20 => 20, 50 => 50, 100 => 100],
-            $size,
-        ) .
-        "<button>Αναζήτηση</button></form>";
-    return [$size, $number, $search, $sort, $form];
+    return uiListFilter($page);
 }
 function customersView(): string
 {
@@ -767,8 +700,8 @@ function customersView(): string
     $params = [officeId(), ...$args];
     if ($search !== "") {
         $where .=
-            " AND (c.name LIKE ? OR c.email LIKE ? OR c.mobile LIKE ? OR c.city LIKE ?)";
-        $params = [...$params, ...array_fill(0, 4, "%" . $search . "%")];
+            " AND (c.name LIKE ? OR c.email LIKE ? OR c.mobile LIKE ? OR c.phone LIKE ? OR c.city LIKE ?)";
+        $params = [...$params, ...array_fill(0, 5, "%" . $search . "%")];
     }
     $total = (int) q(
         "SELECT COUNT(*) FROM customers c WHERE " . $where,
@@ -776,11 +709,12 @@ function customersView(): string
     )->fetchColumn();
     $order =
         [
-            "name" => "c.name ASC",
-            "name_desc" => "c.name DESC",
-            "created" => "c.created_at DESC",
+            "name" => "c.name ASC,c.id ASC",
+            "name_desc" => "c.name DESC,c.id ASC",
+            "created" => "c.created_at DESC,c.id ASC",
             "id" => "c.id ASC",
         ][$sort] ?? "c.name ASC";
+    $number = uiPageNumber($total, $size, $number);
     $offset = ($number - 1) * $size;
     $data = [];
     foreach (
@@ -822,27 +756,7 @@ function customersView(): string
             ["Πελάτης", "Επικοινωνία", "Πόλη", "Συμβόλαια", "Τι λείπει"],
             $data,
         ) .
-        '<p class="rv-pagination">' .
-        e($total) .
-        " εγγραφές · " .
-        ($number > 1
-            ? linkTo("Προηγούμενη", "customers", [
-                "p" => $number - 1,
-                "q" => $search,
-                "sort" => $sort,
-                "size" => $size,
-            ])
-            : "") .
-        " " .
-        ($offset + $size < $total
-            ? linkTo("Επόμενη", "customers", [
-                "p" => $number + 1,
-                "q" => $search,
-                "sort" => $sort,
-                "size" => $size,
-            ])
-            : "") .
-        "</p>";
+        uiPagination('customers', $total, $size, $number, ['q'=>$search,'sort'=>$sort,'size'=>$size]);
     if (can("customers.export")) {
         $s .=
             "<p>" .
@@ -850,7 +764,7 @@ function customersView(): string
             "</p>";
     }
     if (can("customers.create")) {
-        $s .= box("Νέος πελάτης", customerForm());
+        $s .= '<details class="record-create"><summary>' . uiIcon("user-plus") . 'Νέος πελάτης</summary>' . box("Στοιχεία νέου πελάτη", customerForm()) . "</details>";
     }
     return $s;
 }
@@ -896,15 +810,19 @@ function customerView(): string
         "Στοιχεία & επικοινωνία",
         box(
             "Στοιχεία πελάτη",
-            can("customers.edit")
-                ? customerForm($c)
-                : uiDetails([
+            uiDetails([
                     "Email" => $c["email"],
-                    "Τηλέφωνο" => $c["phone"],
-                    "Προτίμηση" => $c["channel"],
+                    "Τηλέφωνο" => $c["mobile"] ?: $c["phone"],
+                    "Πόλη" => $c["city"],
+                    "Διεύθυνση" => $c["address"],
+                    "Ημερομηνία εγγραφής" => $c["registered_on"],
+                    "Προτιμώμενη επικοινωνία" => ['email'=>'Email','phone'=>'Τηλέφωνο','sms'=>'SMS'][$c['channel']] ?? $c['channel'],
                 ]),
         ),
     ];
+    if (can("customers.edit")) {
+        $sections["edit"] = ["Επεξεργασία", box("Επεξεργασία στοιχείων", customerForm($c))];
+    }
     if (can("policies.view")) {
         $sections["policies"] = [
             "Συμβόλαια",
@@ -1039,6 +957,13 @@ function policiesView(string $page, bool $compact = false): string
             "cancelled",
         ];
     }
+    $period = (string) ($_GET['period'] ?? '');
+    if ($page !== 'renewals') {
+        if ($period === 'current') { $where .= " AND p.starts_on<=? AND p.expires_on>=? AND p.management<>?"; $params=[...$params,today(),today(),'cancelled']; }
+        elseif ($period === 'future') { $where .= " AND p.starts_on>? AND p.management<>?"; $params=[...$params,today(),'cancelled']; }
+        elseif ($period === 'past') { $where .= " AND p.expires_on<? AND p.management<>?"; $params=[...$params,today(),'cancelled']; }
+        elseif ($period === 'due') { $where .= " AND p.expires_on BETWEEN ? AND ? AND p.management<>?"; $params=[...$params,today(),date('Y-m-d',strtotime('+30 days')),'cancelled']; }
+    }
     if ($search !== "") {
         $where .= " AND (p.title LIKE ? OR p.number LIKE ? OR c.name LIKE ?)";
         $params = [...$params, ...array_fill(0, 3, "%" . $search . "%")];
@@ -1061,11 +986,16 @@ function policiesView(string $page, bool $compact = false): string
     $total = (int) $summary["total"];
     $order =
         [
-            "name" => "c.name ASC,p.expires_on ASC",
-            "name_desc" => "c.name DESC,p.expires_on ASC",
-            "created" => "p.created_at DESC",
+            "expiry" => "p.expires_on ASC,p.id ASC",
+            "expiry_desc" => "p.expires_on DESC,p.id ASC",
+            "gross_desc" => "p.gross_cents DESC,p.id ASC",
+            "name" => "c.name ASC,p.expires_on ASC,p.id ASC",
+            "name_desc" => "c.name DESC,p.expires_on ASC,p.id ASC",
+            "created" => "p.created_at DESC,p.id ASC",
             "id" => "p.id ASC",
         ][$sort] ?? "p.expires_on ASC";
+    $number = uiPageNumber($total, $size, $number);
+    if ($compact) $order = "p.expires_on ASC,p.id ASC";
     $offset = ($number - 1) * $size;
     $rs = rows(
         "SELECT p.* FROM policies p JOIN customers c ON c.id=p.customer_id WHERE " .
@@ -1073,14 +1003,22 @@ function policiesView(string $page, bool $compact = false): string
             " ORDER BY " .
             $order .
             " LIMIT " .
-            ($compact ? 10 : $size) .
+            ($compact ? 6 : $size) .
             " OFFSET " .
             ($compact ? 0 : $offset),
         $params,
     );
     $s = policyTable($rs);
     if ($compact) {
-        return $s;
+        $compactRows=[];
+        foreach ($rs as $p) {
+            $c=one('SELECT name FROM customers WHERE id=?',[$p['customer_id']]);
+            $compactRows[]=[
+                linkTo($p['title'],'policy',['id'=>$p['id']]).'<small class="row-secondary">'.e($c['name']).' · '.e($p['number']).'</small>',
+                e($p['insurer']),e($p['expires_on']),money($p['gross_cents']===null?null:(int)$p['gross_cents']),
+            ];
+        }
+        return table(['Συμβόλαιο / ασφαλισμένος','Ασφαλιστική','Λήξη','Μικτά'],$compactRows);
     }
     $options = ["" => "Όλοι οι κλάδοι"];
     foreach (
@@ -1114,25 +1052,11 @@ function policiesView(string $page, bool $compact = false): string
             "<button>Αναζήτηση</button>",
         $filter,
     );
-    $s = $filter . $s;
-    $next = [
-        "p" => $number + 1,
-        "q" => $search,
-        "sort" => $sort,
-        "size" => $size,
-        "branch" => $_GET["branch"] ?? "",
-        "insurer" => $_GET["insurer"] ?? "",
-    ];
-    $prev = $next;
-    $prev["p"] = $number - 1;
-    $s .=
-        '<p class="rv-pagination">' .
-        $total .
-        " εγγραφές · " .
-        ($number > 1 ? linkTo("Προηγούμενη", $page, $prev) : "") .
-        " " .
-        ($offset + $size < $total ? linkTo("Επόμενη", $page, $next) : "") .
-        "</p>";
+    $s = ($page === "renewals" ? "" : uiPeriodTabs($page)) . $filter . $s;
+    $s .= uiPagination($page, $total, $size, $number, [
+        'q'=>$search,'sort'=>$sort,'size'=>$size,'branch'=>$_GET['branch']??'',
+        'insurer'=>$_GET['insurer']??'','period'=>$_GET['period']??'',
+    ]);
     if ($page === "coverage") {
         $s =
             '<div class="tl-metrics">' .
@@ -1149,7 +1073,7 @@ function policiesView(string $page, bool $compact = false): string
             $s;
     }
     if (!isPortal() && can("policies.create")) {
-        $s .= box("Νέο συμβόλαιο", policyForm());
+        $s .= '<details class="record-create"><summary>' . uiIcon("file-plus-2") . 'Νέο συμβόλαιο</summary>' . box("Στοιχεία νέου συμβολαίου", policyForm()) . "</details>";
     }
     return $s;
 }
@@ -1232,22 +1156,9 @@ function policyView(): string
         need("policies.view");
     }
     $p = scoped("policies", (string) ($_GET["id"] ?? ""));
-    $s = box(
-        $p["title"],
-        !isPortal() && can("policies.edit")
-            ? policyForm($p)
-            : "<p>" .
-                e($p["number"]) .
-                " · " .
-                e($p["description"]) .
-                "</p><p>Λήξη " .
-                e($p["expires_on"]) .
-                " · " .
-                money(
-                    $p["gross_cents"] === null ? null : (int) $p["gross_cents"],
-                ) .
-                "</p>",
-    );
+    $s = '<section class="tl-hero policy-hero"><div class="tl-person"><span class="tl-avatar">' . uiIcon('shield-check') . '</span><div><h2>' . e($p['title']) . '</h2><small>' . e($p['number']) . ' · ' . e($p['insurer']) . '</small></div></div></section>';
+    $sections = ['summary'=>['Σύνοψη', uiPolicySummary($p)]];
+    if (!isPortal() && can('policies.edit')) $sections['edit']=['Επεξεργασία',box('Στοιχεία συμβολαίου',policyForm($p))];
     $data = [];
     foreach (
         rows("SELECT * FROM coverages WHERE policy_id=?", [$p["id"]])
@@ -1260,12 +1171,12 @@ function policyView(): string
             e($c["terms"]),
         ];
     }
-    $s .= box(
+    $coverage = box(
         "Αναλυτικές καλύψεις",
         table(["Κάλυψη", "Κεφάλαιο", "Απαλλαγή", "Τεκμηρίωση"], $data),
     );
     if (!isPortal() && can("coverage.edit")) {
-        $s .= box(
+        $coverage .= '<details class="record-create"><summary>' . uiIcon('shield-plus') . 'Προσθήκη κάλυψης</summary>' . box(
             "Προσθήκη κάλυψης",
             form(
                 "coverage-save",
@@ -1275,12 +1186,18 @@ function policyView(): string
                     field("terms", "Όροι / τεκμηρίωση", "", "textarea"),
                 $p["id"],
             ),
-        );
+        ) . '</details>';
+    }
+    $sections['coverage']=['Καλύψεις & ποσά',$coverage];
+    if (isPortal() || can('files.view')) {
+        $docs=rows('SELECT * FROM documents WHERE policy_id=? AND office_id=?' . (isPortal()?' AND shared=1':''),[$p['id'],officeId()]);
+        $sections['documents']=['Έγγραφα',box('Έγγραφα συμβολαίου',filesTable($docs))];
     }
     if (!isPortal()) {
-        $customer = scoped("customers", $p["customer_id"]);
-        $s .= blueByteHistoryPanel($customer, $p);
+        $history=blueByteHistoryPanel(scoped('customers',$p['customer_id']),$p);
+        $sections['history']=['Ιστορικό',$history?:box('Ιστορικό συμβολαίου','<p>Δεν υπάρχει εισαγμένο ιστορικό πηγής για αυτό το συμβόλαιο.</p>')];
     }
+    $s .= uiRecordSections($sections);
     return $s;
 }
 function paymentsView(): string
