@@ -5,13 +5,14 @@ namespace Talos;
 function forecastRange(array $query, ?string $reference=null): array
 {
     $today=$reference??today();
-    $options=['10d'=>'10 μέρες','15d'=>'15 μέρες','20d'=>'20 μέρες','1m'=>'1 μήνας','3m'=>'3 μήνες','6m'=>'6 μήνες','ytd'=>'Year to date','custom'=>'Προσαρμοσμένο'];
+    $options=['10d'=>'10 μέρες','15d'=>'15 μέρες','20d'=>'20 μέρες','1m'=>'1 μήνας','3m'=>'3 μήνες','6m'=>'6 μήνες','ytd'=>'Year to date','year_end'=>'Έως το τέλος του έτους','custom'=>'Προσαρμοσμένο'];
     $key=is_string($query['horizon']??null)?$query['horizon']:'1m';
     if(!isset($options[$key]))$key='1m';
     $start=$today;$end=$today;$error='';
     if(in_array($key,['10d','15d','20d'],true))$end=(new \DateTimeImmutable($today))->modify('+'.((int)$key-1).' days')->format('Y-m-d');
     elseif(in_array($key,['1m','3m','6m'],true))$end=(new \DateTimeImmutable(addPeriod($today,(int)$key)))->modify('-1 day')->format('Y-m-d');
     elseif($key==='ytd')$start=substr($today,0,4).'-01-01';
+    elseif($key==='year_end')$end=substr($today,0,4).'-12-31';
     else {
         $start=is_string($query['from']??null)?$query['from']:$today;
         $end=is_string($query['to']??null)?$query['to']:addPeriod($today,1);

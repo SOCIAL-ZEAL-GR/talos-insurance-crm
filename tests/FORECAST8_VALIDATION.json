@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "unit_cases": 49,
+  "new_checks": [
+    "Year end starts today and includes December 31",
+    "December 31 single-day range",
+    "Year follows reference date"
+  ],
+  "validation_scope": "PHP lint and date-range unit tests; unchanged chart renderer validated in preview.7"
+}

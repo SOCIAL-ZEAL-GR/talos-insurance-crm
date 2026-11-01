@@ -111,4 +111,8 @@ verify('unknown daily amount breaks line instead of inventing zero', substr_coun
 verify('empty chart is safe', Talos\uiForecastChart([],'line')==='');
 verify('Greek period labels', Talos\forecastRange([],'2026-11-01')['options']['10d']==='10 μέρες' && Talos\forecastRange([],'2026-11-01')['options']['3m']==='3 μήνες');
 
+verify('year-end range starts today and includes December 31', Talos\forecastRange(['horizon'=>'year_end'],'2026-11-02')['start']==='2026-11-02' && Talos\forecastRange(['horizon'=>'year_end'],'2026-11-02')['end']==='2026-12-31');
+verify('year-end range on December 31 contains one day', Talos\forecastRange(['horizon'=>'year_end'],'2026-12-31')['start']===Talos\forecastRange(['horizon'=>'year_end'],'2026-12-31')['end']);
+verify('year-end range follows current year', Talos\forecastRange(['horizon'=>'year_end'],'2027-01-01')['end']==='2027-12-31');
+
 echo "PASS total " . $count . PHP_EOL;
