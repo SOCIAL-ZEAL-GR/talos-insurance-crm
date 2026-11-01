@@ -392,7 +392,7 @@ function renderWorkspace(string $page, string $key, string $body): void
         e(VERSION) .
         '"></script><script defer src="' .
         $base .
-        "/assets/app.js?v=" .
+        "/assets/assistant-guide.js?v=" . e(VERSION) . '"></script><script defer src="' . $base . "/assets/assistant.js?v=" . e(VERSION) . '"></script><script defer src="' . $base . "/assets/app.js?v=" .
         e(VERSION) .
         '"></script><script defer src="' .
         $base .

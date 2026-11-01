@@ -1,13 +1,13 @@
 {
   "product": "TALOS PHP SQL",
-  "version": "1.1.0-preview.1",
+  "version": "1.1.0-preview.2",
   "based_on": "1.0.0-rc9",
   "release_status": "ui_preview_candidate",
   "backend": "PHP PDO MySQL",
   "runtime_node_required": false,
   "schema_change": false,
   "contains_real_customer_data": false,
-  "validation_file": "tests/STAGING_INSTALLER_VALIDATION.json",
+  "validation_file": "tests/PREVIEW2_VALIDATION.json",
   "deployment_status": "Not deployed to live PHP hosting",
   "assistant": "Local navigation guide; no AI/document analysis provider connected",
   "changes": [
@@ -17,7 +17,10 @@
     "Server-rendered customer and policy sections",
     "Operational office overview with scoped SQL counts and renewal values",
     "Shared workspace styling and transparent clickable 3D paperclip character",
-    "Explicit success feedback after record save"
+    "Explicit success feedback after record save",
+    "Role-aware assistant restricted to available menu routes",
+    "25-second inactivity help offer and reduced-motion-aware blink/greeting",
+    "CLI-only read-only portfolio export and empty-staging-office import"
   ],
   "distribution": "Full clean installer for isolated staging; not a production upgrade",
   "installation_instructions": "START_HERE.el.txt",

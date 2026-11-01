@@ -66,6 +66,11 @@ try:
   time.sleep(.1)
  owner=login('owner@example.test');a=login('officea@example.test');b=login('officeb@example.test');reader=login('reader@example.test')
  check('real cookie sessions authenticate platform and offices')
+ check('platform assistant uses platform scope and suggestions','data-assistant-role="platform"' in owner.get(BASE).text and 'data-help-topic="offices"' in owner.get(BASE).text and 'data-help-topic="renewals"' not in owner.get(BASE).text)
+ check('office assistant uses office scope','data-assistant-role="office"' in a.get(BASE).text)
+ check('assistant includes SVG eyelids and idle nudge','assistant-eyelids' in a.get(BASE).text and 'id="assistant-nudge"' in a.get(BASE).text)
+ from portfolio_transfer_checks import run_checks as transfer_checks
+ transfer_checks(PHP, APP, TMP, env, sql, run, mysql, ids, check)
  for page in ['overview','analytics','offices','users','roles','subscriptions','plans','usage','integrations','jobs','audit','backups','announcements','releases','settings']:
   r=owner.get(BASE+'?page='+page);check('platform page '+page,r.status_code==200 and '<main id="tl-main">' in r.text and 'Κωδικός ελέγχου:' not in r.text)
  for page in ['overview','customers','policies','renewals','payments','coverage','products','needs','analytics','imports','files','portal','users','roles','requests','mail','integrations','purchases','audit','settings']:

@@ -35,20 +35,3 @@ for (const form of document.querySelectorAll('[data-auto-filter]')) {
     if (event.target.matches('select')) form.requestSubmit();
   });
 }
-// The paperclip is a local navigation guide. It never sends data or claims policy knowledge.
-const assistantLaunch=document.querySelector('#assistant-launch');
-const assistantPanel=document.querySelector('#assistant-panel');
-const assistantMessages=document.querySelector('#assistant-messages');
-function assistantSetOpen(open){if(!assistantPanel)return;assistantPanel.hidden=!open;assistantLaunch.setAttribute('aria-expanded',String(open));if(open)document.querySelector('#assistant-question').focus();else assistantLaunch.focus();}
-assistantLaunch?.addEventListener('click',()=>assistantSetOpen(assistantPanel.hidden));
-document.querySelector('#assistant-close')?.addEventListener('click',()=>assistantSetOpen(false));
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&assistantPanel&&!assistantPanel.hidden)assistantSetOpen(false);});
-function assistantReply(question,topic=''){
- const clean=question.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('el-GR');
- if(!topic)topic=/ληξ|ανανεω/.test(clean)?'renewals':/εγγραφ|αρχει|φακελ/.test(clean)?'documents':/φιλτρ|ταξι|σελιδ|λιστ/.test(clean)?'filters':'other';
- const portal=assistantPanel?.closest('[data-portal]')?.dataset.portal==='1';
- const replies={renewals:'Άνοιξε «Ανανεώσεις & πληρωμές» στο αριστερό μενού. Η λίστα δείχνει τις λήξεις των επόμενων 30 ημερών. Από την ταξινόμηση μπορείς να επιλέξεις «Κοντινότερη λήξη».',documents:'Άνοιξε την καρτέλα πελάτη και την ενότητα «Φάκελος & έγγραφα». Σε ένα συμβόλαιο, η ενότητα «Έγγραφα» δείχνει τα αρχεία που έχουν συνδεθεί με το συγκεκριμένο συμβόλαιο. Ο ασφαλισμένος βλέπει μόνο όσα έχουν κοινοποιηθεί.',filters:'Στη γραμμή φίλτρων διάλεξε ταξινόμηση ή εγγραφές ανά σελίδα: η λίστα ενημερώνεται αμέσως. Για κείμενο πάτησε «Αναζήτηση» ή Enter. Κάτω από τη λίστα εμφανίζονται το εύρος εγγραφών και οι σελίδες.',other:'Στο παρόν δείγμα μπορώ να βοηθήσω με λήξεις, έγγραφα και φίλτρα. Για όρους ή καλύψεις χρειάζεται έλεγχος του συγκεκριμένου ασφαλιστηρίου από το γραφείο.'};
- const user=document.createElement('p');user.className='assistant-user';user.textContent=question;const answer=document.createElement('p');answer.textContent=portal&&topic==='renewals'?'Άνοιξε «Τα συμβόλαιά μου» για τις ημερομηνίες λήξης των δικών σου συμβολαίων. Για ανανέωση επικοινώνησε με το γραφείο σου.':portal&&topic==='documents'?'Άνοιξε «Ο φάκελός μου». Εκεί εμφανίζονται μόνο τα έγγραφα που έχει κοινοποιήσει το γραφείο σε εσένα.':replies[topic];assistantMessages.append(user,answer);while(assistantMessages.children.length>12)assistantMessages.firstElementChild.remove();assistantMessages.scrollTop=assistantMessages.scrollHeight;
-}
-for(const button of document.querySelectorAll('[data-help-topic]'))button.addEventListener('click',()=>assistantReply(button.textContent,button.dataset.helpTopic));
-document.querySelector('#assistant-form')?.addEventListener('submit',event=>{event.preventDefault();const input=document.querySelector('#assistant-question');const question=input.value.trim();if(question){assistantReply(question);input.value='';}});

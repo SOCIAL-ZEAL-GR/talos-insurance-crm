@@ -7,7 +7,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-DEST = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT.parent / 'TALOS_STAGING_FULL_1.1.0-preview.1.zip'
+DEST = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT.parent / 'TALOS_STAGING_FULL_1.1.0-preview.2.zip'
 FOLDERS = {'app', 'public', 'bin', 'docs', 'tests', 'vendor', 'templates', 'database'}
 ROOT_FILES = {'.htaccess', 'README.md', 'README.el.md', 'UPGRADE.el.md', 'RELEASE.json', 'START_HERE.el.txt'}
 CONFIG_FILES = {'config/.htaccess', 'config/installation.example.json'}

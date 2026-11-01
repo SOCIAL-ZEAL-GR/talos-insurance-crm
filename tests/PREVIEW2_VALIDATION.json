@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "php_database_http_checks": 280,
+  "php_unit_cases": 30,
+  "assistant_role_and_timer_checks": 12,
+  "php_files_linted": 27,
+  "javascript_files_checked": 3,
+  "scope": "Disposable local PHP/MariaDB with synthetic fixtures. Portfolio export and staging-only copy tested across separate databases.",
+  "production_changed": false,
+  "limitations": [
+    "No real portfolio copied yet",
+    "PDFs payments notes and source/import history excluded from portfolio snapshot",
+    "Browser checks use synthetic assistant harness; full app role markup checked through HTTP"
+  ],
+  "browser_checks": [
+    "Platform-specific suggestions and role heading",
+    "Admin renewal question points to offices rather than office-only route",
+    "Idle offer visible after a 26-second browser wait",
+    "Offer opens panel and SMTP suggestion provides platform guidance",
+    "Blink animation applied and 3D PNG visually retained"
+  ]
+}

@@ -123,8 +123,21 @@
 /* The character itself is the click target; no visible button, frame or caption. */
 #talos-panel-preview .talos-assistant .assistant-launch{background:transparent;border:0;box-shadow:none;padding:0;min-height:0;width:118px;height:144px;border-radius:0;display:block}
 #talos-panel-preview .assistant-character{display:block;width:118px;height:144px;object-fit:contain;filter:drop-shadow(0 9px 8px #22244321);transition:transform .2s ease;pointer-events:none}
+#talos-panel-preview .assistant-character{position:relative}
+#talos-panel-preview .assistant-character>img,#talos-panel-preview .assistant-eyelids{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#talos-panel-preview .assistant-lid{opacity:0;animation:talos-blink 6.7s ease-in-out infinite}
+@keyframes talos-blink{0%,93%,97%,100%{opacity:0}94%,96%{opacity:1}}
+#talos-panel-preview .assistant-nudge{position:absolute;bottom:145px;right:20px;display:flex;align-items:center;width:max-content;max-width:calc(100vw - 35px);padding:8px 10px;border:1px solid var(--tl-line);border-radius:13px 13px 2px 13px;background:var(--tl-surface);box-shadow:0 7px 24px #171b3520;color:var(--tl-ink)}
+#talos-panel-preview .assistant-nudge[hidden]{display:none}
+#talos-panel-preview .assistant-nudge button{border:0;background:transparent;color:var(--tl-ink);font:inherit;font-size:12px;padding:7px;cursor:pointer}
+#talos-panel-preview .assistant-nudge #assistant-nudge-close{font-size:19px;color:var(--tl-sub)}
+#talos-panel-preview .assistant-attention .assistant-character{animation:talos-greet 1.2s ease-in-out 2}
+#talos-panel-preview .assistant-route{display:inline-block;margin-top:8px;font-weight:600}
+@keyframes talos-greet{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-9px) rotate(-6deg)}65%{transform:translateY(-3px) rotate(5deg)}}
 #talos-panel-preview .assistant-launch:hover .assistant-character,#talos-panel-preview .assistant-launch[aria-expanded=true] .assistant-character{transform:translateY(-4px) rotate(-3deg)}
 #talos-panel-preview .assistant-launch .assistant-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;display:block!important}
 #talos-panel-preview .talos-assistant .assistant-panel{bottom:156px}
 @media(max-width:650px){#talos-panel-preview .talos-assistant .assistant-launch{width:87px;height:111px}#talos-panel-preview .assistant-character{width:87px;height:111px}#talos-panel-preview .talos-assistant .assistant-panel{bottom:121px}}
 @media(prefers-reduced-motion:reduce){#talos-panel-preview .assistant-character{transition:none}#talos-panel-preview .assistant-launch:hover .assistant-character,#talos-panel-preview .assistant-launch[aria-expanded=true] .assistant-character{transform:none}}
+@media(max-width:650px){#talos-panel-preview .assistant-nudge{bottom:115px;right:5px}}
+@media(prefers-reduced-motion:reduce){#talos-panel-preview .assistant-attention .assistant-character,#talos-panel-preview .assistant-lid{animation:none}}
