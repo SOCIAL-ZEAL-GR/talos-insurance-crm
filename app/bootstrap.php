@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // One entry point, a private configuration directory, and tenant-aware services.
 namespace Talos;
-const VERSION = "1.1.0-preview.4";
+const VERSION = "1.1.0-preview.5";
 const ROOT = __DIR__ . "/..";
 require_once __DIR__ . "/Core.php";
 require_once __DIR__ . "/Policy.php";

@@ -40,7 +40,7 @@
         email:['settings','Στις «Ρυθμίσεις γραφείου», καρτέλα Email, ρυθμίζεις τις αποστολές του γραφείου. Οι προσκλήσεις ενεργοποίησης χρησιμοποιούν το SMTP της πλατφόρμας. Στο staging ο admin ορίζει τους επιτρεπόμενους παραλήπτες.'],
         users:['users','Από τις προσβάσεις του γραφείου διαχειρίζεσαι τους χρήστες και τους ρόλους, σύμφωνα με τα δικαιώματά σου.'],
         imports:['imports','Άνοιξε «Εισαγωγές & συγχρονισμοί». Το χειροκίνητο import δέχεται τις υποστηριζόμενες δομές JSON/CSV/XML/ZIP. Δεν δέχεται SQL dump της βάσης. Έλεγξε την προεπισκόπηση πριν εφαρμόσεις την εισαγωγή.'],
-        filters:['customers','Διάλεξε ταξινόμηση ή 10/20/50/100 εγγραφές ανά σελίδα: η λίστα ενημερώνεται αμέσως. Για κείμενο πάτησε «Αναζήτηση» ή Enter. Κάτω από τη λίστα βρίσκονται οι σελίδες.'],
+        filters:['customers','Στο πελατολόγιο γράψε όνομα, κωδικό, email ή τηλέφωνο: η λίστα ενημερώνεται καθώς γράφεις. Διάλεξε ταξινόμηση ή 10/20/50/100 εγγραφές ανά σελίδα. Κάτω από τη λίστα βρίσκονται οι σελίδες.'],
         other:['','Μπορώ να σε καθοδηγήσω σε πελάτες, συμβόλαια, λήξεις, έγγραφα, εισαγωγές και ρυθμίσεις. Για όρους ή καλύψεις χρειάζεται έλεγχος του ασφαλιστηρίου από το γραφείο.']
       };
       [route,text]=recipes[topic]||recipes.other;
@@ -48,14 +48,25 @@
     if(route&&!available[route]) return {text:'Η σχετική ενότητα δεν είναι διαθέσιμη στο μενού του λογαριασμού σου. Ζήτησε από τον διαχειριστή έλεγχο των δικαιωμάτων ή των ενεργών λειτουργιών.',link:null};
     return {text,link:route?available[route]:null};
   }
-  // One offer per page view, after inactivity; opening/dismissing consumes the offer.
-  function idleOffer({schedule,cancel,onOffer,onHide,canOffer,delay=25000}) {
-    let timer=null,offered=false,open=false;
+  // Actual activity resets idle time; offers can return after a quiet cooldown.
+  function idleOffer({schedule,cancel,onOffer,onHide,canOffer,now=Date.now,delay=25000,cooldown=120000}) {
+    let timer=null,lastOffer=-Infinity,open=false;
     function stop(){if(timer!==null)cancel(timer);timer=null;}
-    function activity(){stop();if(offered||open||!canOffer())return;timer=schedule(()=>{timer=null;if(!offered&&!open&&canOffer()){offered=true;onOffer();}},delay);}
-    return {activity,pause:stop,dismiss(){offered=true;stop();onHide();},setOpen(value){open=value;if(value){offered=true;stop();onHide();}else activity();},destroy:stop};
+    function activity(){
+      stop();onHide();
+      if(open||!canOffer())return;
+      timer=schedule(()=>{timer=null;if(!open&&canOffer()){lastOffer=now();onOffer();}},Math.max(delay,cooldown-(now()-lastOffer)));
+    }
+    return {activity,pause:stop,offerExpired:activity,dismiss(){lastOffer=now();activity();},setOpen(value){open=value;stop();onHide();if(!value){lastOffer=now();activity();}},destroy(){stop();onHide();}};
   }
-  const api={advice,topicFor,idleOffer};
+  function blink({schedule,cancel,onClose,onOpen,canAnimate,initialDelay=900,gap=4000,closedFor=220}) {
+    let timer=null;
+    function pause(){if(timer!==null)cancel(timer);timer=null;onOpen();}
+    function later(fn,ms){timer=schedule(()=>{timer=null;if(canAnimate())fn();else pause();},ms);}
+    function cycle(){onClose();later(()=>{onOpen();later(()=>{onClose();later(()=>{onOpen();later(cycle,gap);},closedFor);},180);},closedFor);}
+    return {pause,resume(){pause();if(canAnimate())later(cycle,initialDelay);}};
+  }
+  const api={advice,topicFor,idleOffer,blink};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   scope.TalosGuide=api;
 })(typeof window!=='undefined'?window:globalThis);

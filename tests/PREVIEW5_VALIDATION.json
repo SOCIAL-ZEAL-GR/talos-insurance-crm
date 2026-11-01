@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "assistant_role_idle_and_blink_checks": 17,
+  "new_browser_checks": [
+    "Idle nudge appears after 26 seconds with search textbox still focused",
+    "Greeting animation name observed while nudge visible",
+    "Closed eyelid overlay visually checked in isolated static closed-pose harness"
+  ],
+  "inherited_http_database_baseline": 291,
+  "http_database_suite_rerun_for_this_js_css_fix": false,
+  "scope": "Isolated synthetic preview; no server deployment",
+  "reduced_motion_respected": true
+}
