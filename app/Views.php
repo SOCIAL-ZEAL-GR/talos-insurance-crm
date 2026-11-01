@@ -712,7 +712,7 @@ function customersView(): string
             "name" => "c.name ASC,c.id ASC",
             "name_desc" => "c.name DESC,c.id ASC",
             "created" => "c.created_at DESC,c.id ASC",
-            "id" => "c.id ASC",
+            "id" => uiCustomerCodeOrderSql(),
         ][$sort] ?? "c.name ASC";
     $number = uiPageNumber($total, $size, $number);
     $offset = ($number - 1) * $size;
@@ -732,7 +732,7 @@ function customersView(): string
         as $c
     ) {
         $data[] = [
-            '<span class="customer-list-id" title="'.e($c['external_id']?'ID πηγής':'Εσωτερικό ID TALOS').'">'.e($c['external_id']?:$c['id']).'</span>',
+            '<span class="customer-list-id" title="Κωδικός πελάτη στην αρχική βάση">'.e(uiCustomerCode($c['external_id'])!==''?uiCustomerCode($c['external_id']):'—').'</span>',
             linkTo($c["name"], "customer", ["id" => $c["id"]]),
             $c['email']?e($c['email']):'<span class="muted">—</span>',
             ($c['mobile']?'<span class="customer-phone">Κιν.: '.e($c['mobile']).'</span>':'').

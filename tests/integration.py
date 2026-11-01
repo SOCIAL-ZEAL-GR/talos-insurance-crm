@@ -380,6 +380,13 @@ try:
  check('customer list separates ID email and phone columns',all(x in list_first for x in ['<th>ID</th>','<th>Email</th>','<th>Τηλέφωνα</th>','class="customer-list-id"']))
  check('customer internal ID can be searched',ids['A']['customer'] in a.get(BASE+'?page=customers&q='+ids['A']['customer']).text)
  check('customer source ID can be searched',native_result['native_customer_id'] in a.get(BASE+'?page=customers&q='+sql("SELECT external_id FROM customers WHERE id='"+native_result['native_customer_id']+"'")).text)
+ for prefix,code in [('a'*32,'10'),('b'*32,'2'),('a'*32,'0003')]:
+  sql("INSERT INTO customers(id,office_id,external_id,name,created_at,updated_at) VALUES(REPLACE(UUID(),'-',''),'"+ids['A']['office']+"','"+prefix+":"+code+"','Code sorting fixture',UTC_TIMESTAMP(),UTC_TIMESTAMP())")
+ codes_html=a.get(BASE+'?page=customers&q=Code+sorting+fixture&sort=id').text
+ displayed_codes=re.findall(r'class="customer-list-id"[^>]*>([^<]*)</span>',codes_html)
+ check('customer ID column shows original database codes in numeric order',displayed_codes==['2','0003','10'])
+ check('customer source prefix is not presented as the customer code',not any(':' in x for x in displayed_codes))
+ check('customer card also displays original customer code','Κωδικός πελάτη: 0003' in a.get(BASE+'?page=customer&id='+sql("SELECT id FROM customers WHERE external_id='"+'a'*32+":0003'")).text)
  check('policy date filters and date sorts are available',all(x in a.get(BASE+'?page=policies').text for x in ['period=current','period=past','value="expiry"','value="expiry_desc"']))
  check('policy opens read-only summary by default','Ταυτότητα συμβολαίου' in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text and 'name="gross"' not in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text)
  check('limited reader cannot open editing section','name="gross"' not in reader.get(BASE+'?page=policy&id='+ids['A']['policy']+'&tab=edit').text)

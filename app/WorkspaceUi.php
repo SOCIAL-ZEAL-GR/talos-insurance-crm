@@ -2,10 +2,25 @@
 declare(strict_types=1);
 namespace Talos;
 
+/** Imports namespace the original customer code as SOURCE_UUID:CODE. */
+function uiCustomerCode(?string $external): string
+{
+    return preg_replace('/^[a-f0-9]{32}:/i', '', $external ?? '', 1);
+}
+function uiCustomerCodeOrderSql(): string
+{
+    $code="COALESCE(CASE WHEN c.external_id REGEXP '^[a-fA-F0-9]{32}:' THEN SUBSTRING(c.external_id,34) ELSE c.external_id END,'')";
+    $numeric="(".$code." REGEXP '^[0-9]+$')";
+    $digits="TRIM(LEADING '0' FROM ".$code.")";
+    return "CASE WHEN ".$numeric." THEN 0 WHEN ".$code."='' THEN 2 ELSE 1 END ASC,".
+        "CASE WHEN ".$numeric." THEN CHAR_LENGTH(".$digits.") END ASC,".
+        "CASE WHEN ".$numeric." THEN ".$digits." ELSE ".$code." END ASC,".$code." ASC,c.id ASC";
+}
+
 /** Shared list controls. GET state stays in the URL and every query remains tenant-scoped. */
 function uiSortOptions(string $page): array
 {
-    $options = ['name'=>'Πελάτης Α–Ω','name_desc'=>'Πελάτης Ω–Α','created'=>'Πρόσφατη καταχώριση','id'=>'ID'];
+    $options = ['name'=>'Πελάτης Α–Ω','name_desc'=>'Πελάτης Ω–Α','created'=>'Πρόσφατη καταχώριση','id'=>'ID πελάτη'];
     if ($page !== 'customers') {
         $options = ['expiry'=>'Κοντινότερη λήξη','expiry_desc'=>'Μακρινότερη λήξη','gross_desc'=>'Υψηλότερα ασφάλιστρα'] + $options;
     }

@@ -91,4 +91,9 @@ verify(
 verify("source historic refunds display Greek currency", Talos\blueByteSourceMoney("-1234.56") === "-1.234,56 €");
 verify("source signed zero displays ordinary zero", Talos\blueByteSourceMoney("-0.00") === "0,00 €");
 verify("unrepresentable money has visible review warning", str_contains(Talos\blueByteMoneyWarnings(["quality"=>["coverage_amount_exceeds_storage"=>2]]),"Ποσά προς έλεγχο"));
+verify('customer code strips only the import source UUID', Talos\uiCustomerCode(str_repeat('a',32).':933')==='933');
+verify('customer code preserves leading zeroes', Talos\uiCustomerCode(str_repeat('a',32).':000933')==='000933');
+verify('customer code preserves zero', Talos\uiCustomerCode(str_repeat('a',32).':0')==='0');
+verify('customer code keeps meaningful colons', Talos\uiCustomerCode(str_repeat('a',32).':A:B')==='A:B' && Talos\uiCustomerCode('A:B')==='A:B');
+verify('missing customer code stays empty without invented ID', Talos\uiCustomerCode(null)==='');
 echo "PASS total " . $count . PHP_EOL;

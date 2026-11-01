@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "http_database_checks": 289,
+  "php_unit_cases": 35,
+  "new_checks": [
+    "Original code strips source UUID prefix once",
+    "Leading zeroes and zero are retained",
+    "Meaningful colons retained",
+    "Missing source code does not invent an internal ID",
+    "Database customer code sorting is numeric across sources",
+    "Customer card displays the same original code"
+  ],
+  "schema_change": false,
+  "data_reimport_required": false,
+  "scope": "Isolated PHP/MariaDB synthetic data; no live changes"
+}

@@ -537,7 +537,7 @@ function uiCustomerHero(array $c): string
         "</h2><small>" .
         e($c["city"]) .
         "</small></div></div>" .
-        '<div class="hero-contact"><span>' . e($c['email'] ?: 'Δεν έχει καταγραφεί email') . '</span><span>' . e($c['mobile'] ?: $c['phone'] ?: 'Δεν έχει καταγραφεί τηλέφωνο') . '</span></div></section>';
+        '<div class="hero-contact"><span>Κωδικός πελάτη: '.e(uiCustomerCode($c['external_id'])!==''?uiCustomerCode($c['external_id']):'—').'</span><span>' . e($c['email'] ?: 'Δεν έχει καταγραφεί email') . '</span><span>' . e($c['mobile'] ?: $c['phone'] ?: 'Δεν έχει καταγραφεί τηλέφωνο') . '</span></div></section>';
 
 }
 function uiClientPanels(array $sections): string
