@@ -66,6 +66,14 @@ try:
   time.sleep(.1)
  owner=login('owner@example.test');a=login('officea@example.test');b=login('officeb@example.test');reader=login('reader@example.test')
  check('real cookie sessions authenticate platform and offices')
+ forecast10=a.get(BASE+'?page=overview&horizon=10d').text
+ forecast15=a.get(BASE+'?page=overview&horizon=15d').text
+ check('forecast dropdown exposes requested periods',all('value="'+k+'"' in forecast15 for k in ['10d','15d','20d','1m','3m','6m','ytd','custom']))
+ check('forecast totals change with the date range','data-forecast-total="0"' in forecast10 and 'data-forecast-total="24000"' in forecast15)
+ check('forecast fills days without renewals',len(re.findall('class="forecast-bar"',forecast10))==10 and len(re.findall('class="forecast-bar"',forecast15))==15)
+ custom_bad=a.get(BASE+'?page=overview&horizon=custom&from=2026-12-01&to=2026-01-01').text
+ check('forecast invalid custom dates show actionable error','role="alert"' in custom_bad and 'class="forecast-bar"' not in custom_bad)
+ check('forecast restricted user cannot include foreign office amounts','data-forecast-total="24000"' in reader.get(BASE+'?page=overview&horizon=15d').text)
  check('platform assistant uses platform scope and suggestions','data-assistant-role="platform"' in owner.get(BASE).text and 'data-help-topic="offices"' in owner.get(BASE).text and 'data-help-topic="renewals"' not in owner.get(BASE).text)
  check('office assistant uses office scope','data-assistant-role="office"' in a.get(BASE).text)
  check('assistant includes SVG eyelids and idle nudge','assistant-eyelids' in a.get(BASE).text and 'id="assistant-nudge"' in a.get(BASE).text)

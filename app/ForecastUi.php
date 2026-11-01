@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+namespace Talos;
+
+function forecastRange(array $query, ?string $reference=null): array
+{
+    $today=$reference??today();
+    $options=['10d'=>'10d','15d'=>'15d','20d'=>'20d','1m'=>'1m','3m'=>'3m','6m'=>'6m','ytd'=>'YTD','custom'=>'Προσαρμοσμένο'];
+    $key=is_string($query['horizon']??null)?$query['horizon']:'1m';
+    if(!isset($options[$key]))$key='1m';
+    $start=$today;$end=$today;$error='';
+    if(in_array($key,['10d','15d','20d'],true))$end=(new \DateTimeImmutable($today))->modify('+'.((int)$key-1).' days')->format('Y-m-d');
+    elseif(in_array($key,['1m','3m','6m'],true))$end=(new \DateTimeImmutable(addPeriod($today,(int)$key)))->modify('-1 day')->format('Y-m-d');
+    elseif($key==='ytd')$start=substr($today,0,4).'-01-01';
+    else {
+        $start=is_string($query['from']??null)?$query['from']:$today;
+        $end=is_string($query['to']??null)?$query['to']:addPeriod($today,1);
+        try {
+            validDate($start);validDate($end);
+            if($start>$end)throw new \DomainException('Η ημερομηνία «Από» πρέπει να προηγείται της «Έως».');
+            if((new \DateTimeImmutable($start))->diff(new \DateTimeImmutable($end))->days>730)throw new \DomainException('Επίλεξε διάστημα έως δύο έτη για ημερήσια ανάλυση.');
+        }catch(\DomainException $e){$error=$e->getMessage();}
+    }
+    return compact('key','start','end','error','options');
+}
+function uiRenewalForecast(): string
+{
+    $range=forecastRange($_GET);
+    $form='<form method="get" class="forecast-controls" data-auto-filter><input type="hidden" name="page" value="overview">'.select('horizon','Διάστημα',$range['options'],$range['key']);
+    if($range['key']==='custom')$form.=field('from','Από',$range['start'],'date',true).field('to','Έως',$range['end'],'date',true);
+    $form.='<button class="tl-button">Εφαρμογή</button></form>';
+    if($range['error']!=='')return box('Ορίζοντας ανανεώσεων',$form.'<p role="alert">'.e($range['error']).'</p>');
+    [$cl,$args]=customerClause('p.customer_id');
+    $grouped=rows('SELECT p.expires_on day,COUNT(*) records,SUM(p.gross_cents) gross,SUM(p.gross_cents IS NULL) unknown_amounts FROM policies p WHERE p.office_id=?'.$cl.' AND p.expires_on BETWEEN ? AND ? AND p.management<>? GROUP BY p.expires_on ORDER BY p.expires_on',[officeId(),...$args,$range['start'],$range['end'],'cancelled']);
+    $map=array_column($grouped,null,'day');$days=[];$total=0;$records=0;$unknown=0;
+    $date=new \DateTimeImmutable($range['start']);$end=new \DateTimeImmutable($range['end']);
+    while($date<=$end){
+        $key=$date->format('Y-m-d');$r=$map[$key]??['records'=>0,'gross'=>0,'unknown_amounts'=>0];
+        $value=(int)($r['gross']??0);$n=(int)$r['records'];$missing=(int)$r['unknown_amounts'];
+        $days[]=['day'=>$key,'cents'=>$value,'records'=>$n,'unknown'=>$missing];$total+=$value;$records+=$n;$unknown+=$missing;
+        $date=$date->modify('+1 day');
+    }
+    $amount=$records>0&&$unknown===$records?money(null):money($total);
+    $s='<section class="tl-box renewal-forecast" aria-label="Ορίζοντας ανανεώσεων"><div class="forecast-head"><div><h2>Ορίζοντας ανανεώσεων</h2><div class="forecast-value" data-forecast-total="'.$total.'">'.e($amount).'</div><p>Γνωστά μικτά ασφάλιστρα · '.e($range['start']).' έως '.e($range['end']).'</p></div>'.$form.'</div>';
+    $s.='<div class="forecast-meta"><span>'.$records.' λήξεις συμβολαίων</span><span>'.count($days).' ημέρες</span><span>'.$unknown.' ποσά δεν έχουν καταγραφεί</span></div>';
+    $s.=uiForecastChart($days);
+    $rows=[];
+    foreach($days as $d)$rows[]=[e($d['day']),e($d['records']),e($d['records']>0&&$d['unknown']===$d['records']?money(null):money($d['cents'])),e($d['unknown'])];
+    $s.='<details class="forecast-daily"><summary>Αναλυτικά ανά ημέρα</summary>'.table(['Ημερομηνία','Λήξεις','Γνωστά ασφάλιστρα','Άγνωστα ποσά'],$rows).'</details>';
+    return $s.'<p class="forecast-note">Τα ποσά βασίζονται στις λήξεις συμβολαίων. Η λήξη δεν εγγυάται ανανέωση ή είσπραξη.</p></section>';
+}
+function uiForecastChart(array $days): string
+{
+    $values=array_column($days,'cents');$max=max(0,...$values);$min=min(0,...$values);$span=max(1,$max-$min);
+    $y=fn($v)=>24+($max-$v)/$span*190;
+    $zero=$y(0);$step=880/max(1,count($days));$width=max(.7,$step*.72);
+    $s='<div class="forecast-chart"><svg viewBox="0 0 1040 265" role="img" aria-label="Ημερήσιο γράφημα μικτών ασφαλίστρων ανά ημερομηνία λήξης. Αναλυτικά στοιχεία στον πίνακα ανά ημέρα.">';
+    foreach(array_unique([$max,(int)(($max+$min)/2),$min]) as $tick){
+        $py=round($y($tick),2);$s.='<line x1="130" x2="1010" y1="'.$py.'" y2="'.$py.'" class="forecast-grid"/><text x="115" y="'.($py+4).'" text-anchor="end">'.e(money($tick)).'</text>';
+    }
+    $s.='<line x1="130" x2="1010" y1="'.$zero.'" y2="'.$zero.'" class="forecast-grid"/>';
+    foreach($days as $i=>$d){
+        $py=$y($d['cents']);$height=abs($zero-$py);$x=130+$i*$step+($step-$width)/2;
+        $title=$d['day'].' · '.($d['records']>0&&$d['unknown']===$d['records']?'Άγνωστο ποσό':money($d['cents'])).' · '.$d['records'].' λήξεις · '.$d['unknown'].' άγνωστα ποσά';
+        $s.='<rect class="forecast-bar" data-day="'.$d['day'].'" data-cents="'.$d['cents'].'" x="'.round($x,2).'" y="'.round(min($py,$zero),2).'" width="'.round($width,2).'" height="'.round(max(0,$height),2).'"><title>'.e($title).'</title></rect>';
+        if($d['unknown']>0)$s.='<circle class="forecast-unknown" cx="'.round($x+$width/2,2).'" cy="'.round($zero,2).'" r="2.5"><title>'.e($title).'</title></circle>';
+    }
+    foreach(array_unique([0,(int)floor((count($days)-1)/4),(int)floor((count($days)-1)/2),(int)floor((count($days)-1)*3/4),count($days)-1]) as $i){
+        $s.='<text x="'.round(130+($i+.5)*$step,2).'" y="246" text-anchor="middle">'.e(substr($days[$i]['day'],8,2).'/'.substr($days[$i]['day'],5,2)).'</text>';
+    }
+    return $s.'</svg></div>';
+}

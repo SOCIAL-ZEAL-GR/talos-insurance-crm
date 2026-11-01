@@ -1,4 +1,20 @@
 /* TALOS workspace: shared production components, not a separate mockup. */
+#talos-panel-preview .forecast-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:22px 24px 0}
+#talos-panel-preview .forecast-head h2{margin:0 0 8px}
+#talos-panel-preview .forecast-head p{margin:5px 0;color:var(--tl-sub)}
+#talos-panel-preview .forecast-controls{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+#talos-panel-preview .forecast-controls label{min-width:120px;max-width:180px;font-size:11px}
+#talos-panel-preview .forecast-meta{display:flex;gap:20px;flex-wrap:wrap;padding:14px 24px;color:var(--tl-sub);font-size:12px}
+#talos-panel-preview .forecast-chart{padding:0 15px;overflow-x:auto}
+#talos-panel-preview .forecast-chart svg{display:block;width:100%;height:auto;min-width:600px}
+#talos-panel-preview .forecast-chart text{fill:var(--tl-sub);font:11px system-ui,sans-serif}
+#talos-panel-preview .forecast-grid{stroke:var(--tl-line);stroke-width:1}
+#talos-panel-preview .forecast-bar{fill:var(--tl-blue);opacity:.85}
+#talos-panel-preview .forecast-bar:hover{opacity:1;fill:var(--tl-ink)}
+#talos-panel-preview .forecast-unknown{fill:#d58a20}
+#talos-panel-preview .forecast-daily{margin:10px 24px;font-size:12px}
+#talos-panel-preview .forecast-daily summary{cursor:pointer;color:var(--tl-blue);padding:10px 0}
+#talos-panel-preview .forecast-note{margin:12px 24px 22px;color:var(--tl-sub)}
 #talos-panel-preview{--tl-bg:#f5f6fa;--tl-surface:#fff;--tl-ink:#23283e;--tl-sub:#737b91;--tl-line:#e8ebf2;--tl-blue:#6257de;--tl-bluefill:#eeecfc;--tl-solid:#6257de;--tl-on:#fff;font-size:14px;line-height:1.55}
 #talos-panel-preview[data-theme=dark]{--tl-bg:#12151f;--tl-surface:#1c202e;--tl-ink:#edf0f8;--tl-sub:#adb5ca;--tl-line:#30364a;--tl-blue:#b4aaff;--tl-bluefill:#302a4f;--tl-solid:#7a6cea}
 #talos-panel-preview .tl-demo{min-height:27px;padding:5px 24px;font-size:10px;letter-spacing:.04em;background:var(--tl-bluefill);color:var(--tl-blue)}

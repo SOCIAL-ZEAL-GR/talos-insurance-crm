@@ -96,4 +96,11 @@ verify('customer code preserves leading zeroes', Talos\uiCustomerCode(str_repeat
 verify('customer code preserves zero', Talos\uiCustomerCode(str_repeat('a',32).':0')==='0');
 verify('customer code keeps meaningful colons', Talos\uiCustomerCode(str_repeat('a',32).':A:B')==='A:B' && Talos\uiCustomerCode('A:B')==='A:B');
 verify('missing customer code stays empty without invented ID', Talos\uiCustomerCode(null)==='');
+verify('forecast ten-day range includes exactly ten days', Talos\forecastRange(['horizon'=>'10d'],'2026-11-01')['end']==='2026-11-10');
+verify('forecast rolling month clamps month end', Talos\forecastRange(['horizon'=>'1m'],'2026-01-31')['end']==='2026-02-27');
+verify('forecast YTD starts January first', Talos\forecastRange(['horizon'=>'ytd'],'2026-11-01')['start']==='2026-01-01');
+verify('forecast custom rejects reversed dates', Talos\forecastRange(['horizon'=>'custom','from'=>'2026-12-01','to'=>'2026-01-01'],'2026-11-01')['error']!=='');
+verify('forecast custom rejects impossible date', Talos\forecastRange(['horizon'=>'custom','from'=>'2026-02-30','to'=>'2026-12-01'],'2026-11-01')['error']!=='');
+verify('forecast custom permits one day', Talos\forecastRange(['horizon'=>'custom','from'=>'2026-11-01','to'=>'2026-11-01'],'2026-11-01')['error']==='');
+
 echo "PASS total " . $count . PHP_EOL;

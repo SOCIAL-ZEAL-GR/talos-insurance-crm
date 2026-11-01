@@ -122,9 +122,7 @@ function uiPortfolioOverview(): string
         $card('Λήξεις 30 ημερών',(int)$due['total'],'Προσεχείς ημερομηνίες λήξης','renewals').
         $card('Παλαιότερες περίοδοι',(int)$counts['historical_count'],'Ιστορικό · όχι ανεξόφλητες οφειλές','policies',['period'=>'past']).'</div>';
     $s.='<div class="portfolio-context"><span>'.(int)$counts['total'].' συνολικές καταχωρίσεις συμβολαίων</span><span>Ημερομηνία αναφοράς: '.e($date).'</span></div>';
-    $s.='<div class="record-summary-grid">'.box('Ορίζοντας ανανεώσεων',
-        '<div class="forecast-value">'.e(money($due['gross']===null?null:(int)$due['gross'])).'</div><p>Γνωστά μικτά ασφάλιστρα συμβολαίων που λήγουν έως '.e($limit).'.</p><p class="muted">'.((int)$due['unknown_gross']?(int)$due['unknown_gross'].' ποσά δεν έχουν καταγραφεί. ':'').'Η λήξη δεν εγγυάται ανανέωση ή είσπραξη.</p>').
-        box('Επόμενες κινήσεις','<div class="workspace-quicklinks">'.linkTo('Προσεχείς λήξεις →','renewals').linkTo('Πελατολόγιο →','customers').(can('analytics.view')?linkTo('Αναλυτικά στατιστικά →','analytics'):'').'</div>').'</div>';
+    $s.=uiRenewalForecast().box('Επόμενες κινήσεις','<div class="workspace-quicklinks">'.linkTo('Προσεχείς λήξεις →','renewals').linkTo('Πελατολόγιο →','customers').(can('analytics.view')?linkTo('Αναλυτικά στατιστικά →','analytics'):'').'</div>');
     return $s;
 }
 function uiAssistant(): string

@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "http_database_checks": 296,
+  "unit_cases": 41,
+  "browser_checks": [
+    "15d selector loads 15 daily bars and correct total",
+    "Custom same-day range loads one bar and correct total"
+  ],
+  "basis": "Policy expiry dates, known gross premiums; excludes cancelled policies, respects tenant and folder scope",
+  "pending": [
+    "Full intermediary PDF acceptance",
+    "Continuous mascot idle motion"
+  ]
+}
