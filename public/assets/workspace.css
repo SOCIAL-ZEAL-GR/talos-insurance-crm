@@ -17,6 +17,20 @@
 #talos-panel-preview .tl-sidebarbottom{margin-top:28px;padding:18px 8px 0;gap:10px;font-size:12px;border-top:1px solid var(--tl-line)}
 #talos-panel-preview .tl-sidebarbottom small{font-size:10px}
 #talos-panel-preview .tl-topbar{padding:16px 30px;min-height:75px;background:var(--tl-surface)}
+#talos-panel-preview #menu-toggle{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 36px;padding:8px;color:var(--tl-sub);background:transparent;border:1px solid var(--tl-line)}
+#talos-panel-preview #menu-toggle:hover{background:var(--tl-bluefill);color:var(--tl-blue)}
+#talos-panel-preview .tl-location{margin-right:auto}
+#talos-panel-preview .sidebar-mobile-close,#talos-panel-preview .sidebar-backdrop{display:none}
+@media(min-width:651px){
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-shell{grid-template-columns:72px minmax(0,1fr)}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-sidebar{padding:28px 10px 20px;align-items:center;gap:18px}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-brand{padding:0 0 8px;gap:0}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-brand>div,#talos-panel-preview[data-sidebar-collapsed=true] .tl-office,#talos-panel-preview[data-sidebar-collapsed=true] .tl-navcaption,#talos-panel-preview[data-sidebar-collapsed=true] .tl-sidebarbottom>div{display:none}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-sidebar nav{width:100%}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-navitem{width:48px;justify-content:center;padding:12px;margin:4px auto}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-navitem>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-sidebarbottom{padding:16px 0 0;justify-content:center;width:100%}
+}
 #talos-panel-preview .tl-location{font-size:12px}
 #talos-panel-preview .p6-account{font-size:11px}
 #talos-panel-preview .p6-account small{font-size:10px}
@@ -147,3 +161,8 @@
 @media(prefers-reduced-motion:reduce){#talos-panel-preview .assistant-character{transition:none}#talos-panel-preview .assistant-launch:hover .assistant-character,#talos-panel-preview .assistant-launch[aria-expanded=true] .assistant-character{transform:none}}
 @media(max-width:650px){#talos-panel-preview .assistant-nudge{bottom:115px;right:5px}}
 @media(prefers-reduced-motion:reduce){#talos-panel-preview .assistant-attention .assistant-character,#talos-panel-preview .assistant-lid{animation:none}}
+@media(max-width:650px){
+ #talos-panel-preview .tl-sidebar.tl-menuopen{position:fixed;inset:0 auto 0 0;width:min(285px,calc(100vw - 56px));height:100dvh;max-height:100dvh;overflow:auto;z-index:101;box-shadow:10px 0 40px #0003;padding-top:52px}
+ #talos-panel-preview .sidebar-mobile-close{display:inline-flex;position:absolute;right:12px;top:10px;font-size:24px;padding:0 10px;background:transparent;color:var(--tl-ink)}
+ #talos-panel-preview .sidebar-backdrop:not([hidden]){display:block;position:fixed;inset:0;width:100%;height:100%;z-index:100;background:#11182770;border:0;border-radius:0}
+}

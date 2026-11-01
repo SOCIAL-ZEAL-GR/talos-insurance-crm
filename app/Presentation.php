@@ -359,7 +359,7 @@ function renderWorkspace(string $page, string $key, string $body): void
             (in_array($key, $routes, true) ? ' aria-current="page"' : "") .
             ' href="' .
             e(url($visible[0])) .
-            '">' .
+            '" aria-label="' . e($label) . '" title="' . e($label) . '">' .
             uiIcon($icon) .
             "<span>" .
             e($label) .
@@ -408,7 +408,7 @@ function renderWorkspace(string $page, string $key, string $body): void
         e(strtoupper($env)) .
         " · " .
         e(VERSION) .
-        '</span></div><div class="tl-shell"><aside class="tl-sidebar" aria-label="Κύρια πλοήγηση"><a class="tl-brand" href="' .
+        '</span></div><div class="tl-shell"><aside class="tl-sidebar" id="tl-sidebar" aria-label="Κύρια πλοήγηση"><button class="sidebar-mobile-close tl-button" type="button" id="sidebar-close" aria-label="Κλείσιμο μενού">×</button><a class="tl-brand" href="' .
         e(url()) .
         '"><span class="tl-brandmark">T</span><div>TALOS<small>Cloud office assistant</small></div></a><div class="tl-office"><span class="tl-officeicon">' .
         uiIcon(
@@ -426,7 +426,7 @@ function renderWorkspace(string $page, string $key, string $body): void
         e($u["name"]) .
         "<small>" .
         e($accountRole) .
-        '</small></div></div></aside><div class="tl-workspace"><header class="tl-topbar"><button class="tl-mobilemenu tl-button" type="button" id="menu-toggle" aria-label="Άνοιγμα μενού" aria-expanded="false" aria-controls="tl-navigation">' .
+        '</small></div></div></aside><button type="button" id="sidebar-backdrop" class="sidebar-backdrop" aria-label="Κλείσιμο μενού" hidden></button><div class="tl-workspace"><header class="tl-topbar"><button class="tl-mobilemenu tl-button" type="button" id="menu-toggle" aria-label="Σύμπτυξη πλαϊνής μπάρας" title="Σύμπτυξη πλαϊνής μπάρας" aria-expanded="true" aria-controls="tl-sidebar">' .
         uiIcon("menu") .
         '</button><div class="tl-location">Χώρος εργασίας <span>/</span> <strong>' .
         e(uiTitle($key)) .

@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "http_database_checks": 291,
+  "customer_code_unit_cases": 35,
+  "browser_checks": [
+    "Desktop collapse to 72px rail",
+    "Navigation via compact icon labels",
+    "Preference retained on next PHP page",
+    "Reopen restores 226px sidebar",
+    "Desktop button expanded state matches layout"
+  ],
+  "scope": "Isolated PHP/MariaDB browser preview with synthetic customers",
+  "mobile_browser_qa": false,
+  "full_pdf_notice_acceptance": "pending, excluded"
+}

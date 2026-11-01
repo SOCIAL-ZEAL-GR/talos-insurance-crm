@@ -6,7 +6,34 @@ const themeButton=document.querySelector('#theme-toggle');
 function applyTheme(theme){root.dataset.theme=theme;if(panel)panel.dataset.theme=theme;if(themeButton){themeButton.innerHTML='<i data-lucide="'+(theme==='dark'?'sun':'moon')+'" aria-hidden="true"></i><span>'+(theme==='dark'?'Light':'Dark')+'</span>';themeButton.setAttribute('aria-pressed',String(theme==='dark'));}window.lucide?.createIcons();}
 let theme='light';try{if(localStorage.getItem(preference)==='dark')theme='dark';}catch{}applyTheme(theme);
 themeButton?.addEventListener('click',()=>{const theme=root.dataset.theme==='dark'?'light':'dark';applyTheme(theme);try{localStorage.setItem(preference,theme);}catch{}});
-document.querySelector('#menu-toggle')?.addEventListener('click',e=>{const side=document.querySelector('.tl-sidebar');side?.classList.toggle('tl-menuopen');e.currentTarget.setAttribute('aria-expanded',String(side?.classList.contains('tl-menuopen')));});
+// Desktop compact rail and mobile drawer use independent state.
+(() => {
+ const toggle=document.querySelector('#menu-toggle'),side=document.querySelector('#tl-sidebar'),backdrop=document.querySelector('#sidebar-backdrop');
+ if(!toggle||!side||!panel)return;
+ const mobile=window.matchMedia('(max-width:650px)'),key='talos-sidebar-collapsed:'+document.body.dataset.user;
+ let collapsed=false,open=false;
+ try{collapsed=localStorage.getItem(key)==='1';}catch{}
+ const railIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>';
+ const menuIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+ function render(){
+  panel.dataset.sidebarCollapsed=String(collapsed);
+  side.classList.toggle('tl-menuopen',mobile.matches&&open);
+  side.inert=mobile.matches&&!open;
+  backdrop.hidden=!(mobile.matches&&open);
+  const expanded=mobile.matches?open:!collapsed;
+  const label=mobile.matches?(open?'Κλείσιμο μενού':'Άνοιγμα μενού'):(collapsed?'Ανάπτυξη πλαϊνής μπάρας':'Σύμπτυξη πλαϊνής μπάρας');
+  toggle.setAttribute('aria-expanded',String(expanded));toggle.setAttribute('aria-label',label);toggle.title=label;
+  toggle.innerHTML=mobile.matches?menuIcon:railIcon;
+ }
+ function close(restoreFocus=true){open=false;render();if(restoreFocus)toggle.focus();}
+ toggle.addEventListener('click',()=>{if(mobile.matches){open=!open;render();if(open)side.querySelector('#sidebar-close').focus();}else{collapsed=!collapsed;try{localStorage.setItem(key,collapsed?'1':'0');}catch{}render();}});
+ document.querySelector('#sidebar-close')?.addEventListener('click',()=>close());
+ backdrop?.addEventListener('click',()=>close());
+ side.addEventListener('click',event=>{if(mobile.matches&&event.target.closest('a'))close(false);});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&mobile.matches&&open)close();});
+ mobile.addEventListener('change',()=>{open=false;render();});
+ render();
+})();
 for(const host of document.querySelectorAll('[data-chart]')) {
  const data=JSON.parse(host.dataset.chart),entries=Object.entries(data),max=Math.max(1,...entries.flatMap(([,v])=>[v.sales,v.received]));
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 250');svg.setAttribute('role','img');svg.setAttribute('aria-label','Ημερήσια ποσά σε ευρώ. Αναλυτικές τιμές στον πίνακα.');

@@ -69,6 +69,8 @@ try:
  check('platform assistant uses platform scope and suggestions','data-assistant-role="platform"' in owner.get(BASE).text and 'data-help-topic="offices"' in owner.get(BASE).text and 'data-help-topic="renewals"' not in owner.get(BASE).text)
  check('office assistant uses office scope','data-assistant-role="office"' in a.get(BASE).text)
  check('assistant includes SVG eyelids and idle nudge','assistant-eyelids' in a.get(BASE).text and 'id="assistant-nudge"' in a.get(BASE).text)
+ check('sidebar collapse control is present in platform and office workspaces',all('id="menu-toggle"' in client.get(BASE).text and 'aria-controls="tl-sidebar"' in client.get(BASE).text for client in [owner,a]))
+ check('compact sidebar links retain accessible names and titles','aria-label="Πελατολόγιο" title="Πελατολόγιο"' in a.get(BASE).text and 'id="sidebar-backdrop"' in a.get(BASE).text)
  from portfolio_transfer_checks import run_checks as transfer_checks
  transfer_checks(PHP, APP, TMP, env, sql, run, mysql, ids, check)
  for page in ['overview','analytics','offices','users','roles','subscriptions','plans','usage','integrations','jobs','audit','backups','announcements','releases','settings']:

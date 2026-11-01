@@ -8,6 +8,8 @@
     "platform assistant uses platform scope and suggestions",
     "office assistant uses office scope",
     "assistant includes SVG eyelids and idle nudge",
+    "sidebar collapse control is present in platform and office workspaces",
+    "compact sidebar links retain accessible names and titles",
     "portfolio refuses exporting personal records into public",
     "portfolio export leaves source and configuration unchanged",
     "portfolio export isolates the selected office",
@@ -294,5 +296,5 @@
   "php": "8.3.6",
   "database": "10.11.14-MariaDB-0ubuntu0.24.04.1",
   "scope": "disposable local PHP + MariaDB HTTP integration; synthetic fixtures; no remote deployment or provider calls",
-  "count": 289
+  "count": 291
 }
