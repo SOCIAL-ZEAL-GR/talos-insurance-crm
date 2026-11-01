@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "http_database_checks": 299,
+  "unit_cases": 51,
+  "browser_checks": [
+    "Icon switch to columns and back to line auto-submits",
+    "Custom dates retained with total unchanged",
+    "Icons aligned, 34px high with zero label margin",
+    "Curve and area rendered from daily amounts"
+  ],
+  "basis": "Expiry-based premiums; same tenant scope, totals and missing-value gaps"
+}

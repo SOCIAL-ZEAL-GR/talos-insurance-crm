@@ -29,7 +29,12 @@ function uiRenewalForecast(): string
     $range=forecastRange($_GET);
     $chart=($_GET['chart']??'bars')==='line'?'line':'bars';
     $form='<form method="get" class="forecast-controls" data-auto-filter><input type="hidden" name="page" value="overview">'.select('horizon','Διάστημα',$range['options'],$range['key']);
-    $form.=select('chart','Διάγραμμα',['bars'=>'Μπάρες','line'=>'Γραμμή'],$chart);
+    $form.='<fieldset class="forecast-mode"><legend>Διάγραμμα</legend><div class="forecast-mode-options">';
+    foreach(['bars'=>'Προβολή με στήλες','line'=>'Προβολή με γραμμή'] as $mode=>$label){
+        $icon=$mode==='bars'?'<path d="M5 19V11M12 19V5M19 19V8"/>':'<path d="M3 17C7 17 6 6 11 6S16 16 21 4"/>';
+        $form.='<label class="forecast-mode-choice" title="'.e($label).'"><input type="radio" name="chart" value="'.$mode.'"'.($chart===$mode?' checked':'').' aria-label="'.e($label).'"><span><svg viewBox="0 0 24 24" aria-hidden="true">'.$icon.'</svg></span></label>';
+    }
+    $form.='</div></fieldset>';
     if($range['key']==='custom')$form.=field('from','Από',$range['start'],'date',true).field('to','Έως',$range['end'],'date',true);
     $form.='<button class="tl-button">Εφαρμογή</button></form>';
     if($range['error']!=='')return box('Ορίζοντας ανανεώσεων',$form.'<p role="alert">'.e($range['error']).'</p>');
@@ -60,6 +65,7 @@ function uiForecastChart(array $days, string $chart='bars'): string
     $y=fn($v)=>24+($max-$v)/$span*190;
     $zero=$y(0);$step=880/max(1,count($days));$width=max(.7,$step*.72);
     $s='<div class="forecast-chart"><svg viewBox="0 0 1040 265" role="img" aria-label="Ημερήσιο γράφημα μικτών ασφαλίστρων ανά ημερομηνία λήξης. Αναλυτικά στοιχεία στον πίνακα ανά ημέρα.">';
+    if($line)$s.='<defs><linearGradient id="forecast-area-gradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity=".22"/><stop offset="100%" stop-color="currentColor" stop-opacity=".02"/></linearGradient></defs>';
     foreach(array_unique([$max,(int)(($max+$min)/2),$min]) as $tick){
         $py=round($y($tick),2);$s.='<line x1="130" x2="1010" y1="'.$py.'" y2="'.$py.'" class="forecast-grid"/><text x="115" y="'.($py+4).'" text-anchor="end">'.e(money($tick)).'</text>';
     }
@@ -69,13 +75,17 @@ function uiForecastChart(array $days, string $chart='bars'): string
         $segments=[];$points=[];
         foreach($days as $i=>$d){
             if($d['records']>0&&$d['unknown']===$d['records']){
-                if($points)$segments[]=implode(' ',$points);
+                if($points)$segments[]=$points;
                 $points=[];continue;
             }
-            $points[]=round(130+($i+.5)*$step,2).','.round($y($d['cents']),2);
+            $points[]=[round(130+($i+.5)*$step,2),round($y($d['cents']),2)];
         }
-        if($points)$segments[]=implode(' ',$points);
-        foreach($segments as $points)$s.='<polyline class="forecast-line" points="'.$points.'"/>';
+        if($points)$segments[]=$points;
+        foreach($segments as $points){
+            $path=forecastLinePath($points);$first=$points[0];$last=$points[count($points)-1];
+            $s.='<path class="forecast-area" d="'.$path.' L '.$last[0].','.$zero.' L '.$first[0].','.$zero.' Z"/>';
+            $s.='<path class="forecast-line" d="'.$path.'"/>';
+        }
     }
     foreach($days as $i=>$d){
         $py=$y($d['cents']);$height=abs($zero-$py);$x=130+$i*$step+($step-$width)/2;
@@ -91,4 +101,16 @@ function uiForecastChart(array $days, string $chart='bars'): string
         $s.='<text x="'.round(130+($i+.5)*$step,2).'" y="246" text-anchor="middle">'.e(substr($days[$i]['day'],8,2).'/'.substr($days[$i]['day'],5,2)).'</text>';
     }
     return $s.'</svg></div>';
+}
+
+// Horizontal Bezier handles keep every segment inside its two measured values.
+function forecastLinePath(array $points): string
+{
+    if(!$points)return '';
+    $path='M '.$points[0][0].','.$points[0][1];
+    for($i=1;$i<count($points);$i++){
+        [$x0,$y0]=$points[$i-1];[$x1,$y1]=$points[$i];$dx=($x1-$x0)*.35;
+        $path.=' C '.round($x0+$dx,2).','.$y0.' '.round($x1-$dx,2).','.$y1.' '.$x1.','.$y1;
+    }
+    return $path;
 }

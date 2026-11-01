@@ -64,6 +64,6 @@ if(clientTabs.length){const chooseClientTab=()=>{const requested=location.hash.r
 // A changed list select applies its GET state immediately; typing still uses Enter/Search.
 for (const form of document.querySelectorAll('[data-auto-filter]')) {
   form.addEventListener('change', event => {
-    if (!form.hasAttribute('data-live-search') && event.target.matches('select')) form.requestSubmit();
+    if (!form.hasAttribute('data-live-search') && event.target.matches('select, input[type=radio][name=chart]')) form.requestSubmit();
   });
 }

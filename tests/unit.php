@@ -115,4 +115,7 @@ verify('year-end range starts today and includes December 31', Talos\forecastRan
 verify('year-end range on December 31 contains one day', Talos\forecastRange(['horizon'=>'year_end'],'2026-12-31')['start']===Talos\forecastRange(['horizon'=>'year_end'],'2026-12-31')['end']);
 verify('year-end range follows current year', Talos\forecastRange(['horizon'=>'year_end'],'2027-01-01')['end']==='2027-12-31');
 
+verify('curve uses exact measured endpoints', Talos\forecastLinePath([[10,200],[30,100]])==='M 10,200 C 17,200 23,100 30,100');
+verify('line fill respects missing-value breaks', substr_count(Talos\uiForecastChart($gapDays,'line'),'class="forecast-area"')===2);
+
 echo "PASS total " . $count . PHP_EOL;

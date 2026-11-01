@@ -191,3 +191,19 @@
 #talos-panel-preview .forecast-line{fill:none;stroke:var(--tl-blue);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 #talos-panel-preview .forecast-point{fill:var(--tl-blue);stroke:var(--tl-surface);stroke-width:1}
 #talos-panel-preview .forecast-point:hover{r:5;fill:var(--tl-ink)}
+
+#talos-panel-preview .forecast-mode{padding:0;margin:0;border:0;min-width:0}
+#talos-panel-preview .forecast-mode legend{font-size:11px;color:var(--tl-sub);padding:0 0 6px;line-height:1.55}
+#talos-panel-preview .forecast-mode-options{height:42px;display:flex;gap:3px;padding:3px;background:var(--tl-bg);border:1px solid var(--tl-line);border-radius:9px;box-sizing:border-box}
+#talos-panel-preview .forecast-controls .forecast-mode-choice{min-width:0;max-width:none;margin:0;position:relative;cursor:pointer}
+#talos-panel-preview .forecast-mode-choice input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+#talos-panel-preview .forecast-mode-choice span{display:flex;align-items:center;justify-content:center;width:39px;height:34px;border-radius:6px;color:var(--tl-sub);box-sizing:border-box}
+#talos-panel-preview .forecast-mode-choice svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#talos-panel-preview .forecast-mode-choice input:checked+span{color:var(--tl-blue);background:var(--tl-bluefill);box-shadow:0 1px 3px #00000010}
+#talos-panel-preview .forecast-mode-choice input:focus-visible+span{outline:2px solid var(--tl-blue);outline-offset:2px}
+#talos-panel-preview .forecast-mode-choice:hover span{color:var(--tl-blue)}
+#talos-panel-preview .forecast-area{color:var(--tl-blue);fill:url(#forecast-area-gradient);stroke:none}
+#talos-panel-preview .forecast-line{stroke-width:2.7}
+#talos-panel-preview .forecast-point{r:2.5}
+#talos-panel-preview .forecast-controls label.forecast-mode-choice:not(.tick){display:block;margin:0;padding:0;height:34px;flex:none;line-height:0}
+#talos-panel-preview .forecast-chart svg{color:var(--tl-blue)}
