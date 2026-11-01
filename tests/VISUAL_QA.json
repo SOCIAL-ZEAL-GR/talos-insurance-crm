@@ -1,0 +1,10 @@
+{
+  "version": "rc5",
+  "status": "desktop_layout_inspected",
+  "pages": [
+    "platform integrations central bridge enablement and source form",
+    "office CSV/XML import forms and progress container"
+  ],
+  "surface": "Static HTML captured by native PHP integration suite; no customer-host change or publication",
+  "limitations": "Static preview cannot run PHP actions/polling; endpoints and actions exercised in native HTTP suite instead"
+}

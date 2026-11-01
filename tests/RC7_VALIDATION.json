@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "integration_checks": 232,
+  "php_syntax_files": 36,
+  "dom_validation": "Existing async third-action regression passed",
+  "new_regressions": [
+    "Queue and unchanged metadata preserve mapping wait without download",
+    "Changed upload metadata with identical bytes preserves mapping wait",
+    "ZIP with identical inner backup preserves mapping wait",
+    "Legacy rc6 overwritten status recovers on page load and polling",
+    "Waiting for SQL preserved on unchanged backup",
+    "Manually applied import resolved from actual import run",
+    "No false completed import or percent during mapping wait"
+  ],
+  "real_business_import_completed": false,
+  "real_customer_data_in_tests": false
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": "talos.export.v1",
+  "source_id": "YOUR-CRM-INSTANCE",
+  "export_id": "UNIQUE-EXPORT-ID",
+  "generated_at": "2026-10-24T13:40:00+03:00",
+  "mode": "full_snapshot",
+  "currency": "EUR",
+  "customers": [
+    {"external_id":"EXAMPLE-C1","full_name":"Πελάτης δείγματος","phone":null,"mobile":null,"email":null,"address":null}
+  ],
+  "policies": [
+    {"external_id":"EXAMPLE-P1","customer_external_id":"EXAMPLE-C1","number":"EXAMPLE-001","insurer":null,"branch":null,"insured_object":null,"starts_on":"2026-10-01","expires_on":"2027-10-01","gross_premium":"240.00","net_premium":null}
+  ],
+  "coverages": [],
+  "notes":"Συνθετικό πρότυπο. Το κενό πεδίο σημαίνει άγνωστο, όχι μηδενικό. Η απουσία εγγραφής δεν δίνει εντολή διαγραφής."
+}

@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "integration_checks": 224,
+  "php_syntax_files": 36,
+  "dom_checks": "node tests/import-progress-ui.cjs passed",
+  "data_scope": "Synthetic test customers only; real source metadata reviewed; no real BlueByte row import performed",
+  "new_behaviour": [
+    "Schema action order/conditional visibility/permissions/polling",
+    "Legacy mapping-wait label compatibility"
+  ],
+  "verified_existing_behaviour": [
+    "New customer after initial import",
+    "Expired omitted customer retained",
+    "Notes and downloadable document retained"
+  ],
+  "not_implemented_by_rc6": [
+    "Actual BlueByte SQL business preset",
+    "Endorsement-driven contract state reconstruction",
+    "Full historical-transaction classification"
+  ]
+}

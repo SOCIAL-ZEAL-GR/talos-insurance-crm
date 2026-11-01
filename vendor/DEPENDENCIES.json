@@ -1,0 +1,15 @@
+{
+  "phpmailer": {
+    "version": "v7.1.1",
+    "reference": "1bc1716a507a65e039d4ac9d9adebbbd0d346e15",
+    "source": "https://github.com/PHPMailer/PHPMailer.git",
+    "archive_sha256": "b40f8f2ceb2bfbcb0fe2010e8961537fbbd81316c620e61c3c4db3b0aa13da08"
+  },
+  "talos_presentation": {
+    "reference": "Approved TALOS proposal 0.6",
+    "commit": "ff67b3f9a30675a81ec5ba333aecd9c02c9206ba",
+    "css_sha256": "5939da33b803f9bc71c9c350964678bee3d07cecc343a219f7ef64aff3510350",
+    "icons_sha256": "8550e609969ec8d6631c5d5931be465e5c294d4946a965b71dd06b6c1718ccff",
+    "icons": "Lucide icons (ISC), bundled from the approved Site; see vendor/LUCIDE-LICENSE"
+  }
+}

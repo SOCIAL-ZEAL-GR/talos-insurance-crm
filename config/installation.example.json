@@ -1,0 +1,12 @@
+{
+  "environment": "staging",
+  "app_url": "https://staging-talos.example.gr",
+  "db_host": "127.0.0.1",
+  "db_port": 3306,
+  "db_name": "YOUR_EMPTY_DATABASE",
+  "db_user": "YOUR_DATABASE_USER",
+  "db_password": "REPLACE_ON_SERVER",
+  "admin_name": "Διαχειριστής TALOS",
+  "admin_email": "your-address@example.gr",
+  "admin_password": "REPLACE_WITH_A_UNIQUE_12_PLUS_CHARACTER_PASSWORD"
+}

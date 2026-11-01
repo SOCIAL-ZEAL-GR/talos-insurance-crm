@@ -1,0 +1,2 @@
+customer_id;full_name;email;phone;mobile;address;city;policy_id;number;insurer;branch;insured_object;starts_on;expires_on;gross_premium;net_premium;coverage_name;sum_insured;deductible;terms
+DEMO-C1;Συνθετικός πελάτης;demo@example.test;;;;Αθήνα;DEMO-P1;DEMO-100;Δείγμα εταιρείας;Αυτοκίνητο;Δοκιμαστικό όχημα;2026-01-01;2026-12-31;240.00;210.00;Αστική ευθύνη;100000.00;;

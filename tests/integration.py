@@ -1,0 +1,390 @@
+"""Disposable MariaDB + PHP HTTP acceptance suite. Never targets an existing DB."""
+import os, pathlib, subprocess, tempfile, time, shutil, json, re, socket, secrets, sys
+import requests
+from smtp_sink import TestSMTPServer
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+PHP=os.environ.get('PHP_BIN','php'); MYSQLD=os.environ.get('MYSQLD_BIN','mariadbd'); MYSQL=os.environ.get('MYSQL_BIN','mariadb')
+TMP=pathlib.Path(tempfile.mkdtemp(prefix='talos-acceptance-'));APP=TMP/'app'
+SOURCE=pathlib.Path(os.environ.get("TALOS_LEGACY_SOURCE",str(ROOT)))
+shutil.copytree(SOURCE,APP,ignore=shutil.ignore_patterns('local.php','*.token','*.lock','*.mutex','runtime','*.zip','MANIFEST.sha256'))
+(APP/'storage').mkdir(exist_ok=True)
+sink=None;children=[];checks=[];env=dict(os.environ);password=secrets.token_urlsafe(22)
+def port():
+ s=socket.socket();s.bind(('127.0.0.1',0));p=s.getsockname()[1];s.close();return p
+def run(args,**kwargs):return subprocess.run(args,env=env,capture_output=True,text=True,check=True,**kwargs)
+TODAY=run([PHP,'-r','date_default_timezone_set("Europe/Athens"); echo date("Y-m-d");']).stdout
+def check(label,condition=True):
+ assert condition,label;checks.append(label);print('PASS '+label,flush=True)
+def csrf(text):
+ m=re.search(r'name="csrf" value="([^"]+)"',text);assert m,text[:500];return m.group(1)
+def session():
+ s=requests.Session();s.trust_env=False;return s
+def login(email):
+ s=session();g=s.get(BASE+'?page=login');p=s.post(BASE,data={'action':'login','csrf':csrf(g.text),'email':email,'password':password});assert 'name="action" value="logout"' in p.text,p.text[:1200];return s
+def post(s,action,data={},page='overview',files=None):
+ g=s.get(BASE+'?page='+page)
+ if action=='mail-test' and 'submission_id' not in data:data={**data,'submission_id':re.search(r'name="submission_id" value="([^"]+)"',g.text).group(1)}
+ r=s.post(BASE,data={'csrf':csrf(g.text),'action':action,**data},files=files);assert r.status_code==200,(action,r.status_code,r.text[:1000]);return r
+try:
+ dbport=port();httpport=port();DB=TMP/'db';DB.mkdir();log=open(TMP/'db.log','w')
+ cmd=[MYSQLD,'--no-defaults','--datadir='+str(DB),'--skip-grant-tables','--bind-address=127.0.0.1','--port='+str(dbport),'--socket=','--pid-file='+str(TMP/'db.pid'),'--innodb-use-native-aio=0','--event-scheduler=OFF']
+ if os.geteuid()==0:cmd+=['--user=root']
+ if os.environ.get('MYSQL_BASEDIR'):cmd+=['--basedir='+os.environ['MYSQL_BASEDIR']]
+ db=subprocess.Popen(cmd,env=env,stdout=log,stderr=log);children.append(db)
+ mysql=[MYSQL,'--no-defaults','--protocol=TCP','--host=127.0.0.1','--port='+str(dbport),'-uroot','--batch','--skip-column-names']
+ for i in range(100):
+  if db.poll() is not None:raise RuntimeError((TMP/'db.log').read_text()[-4000:])
+  r=subprocess.run(mysql+['-e','SELECT 1'],env=env,capture_output=True)
+  if r.returncode==0:break
+  time.sleep(.15)
+ else:raise RuntimeError('MariaDB timeout')
+ run(mysql+['-e','CREATE DATABASE talos_test CHARACTER SET utf8mb4;'])
+ def sql(query):return run(mysql+['talos_test','-e',query]).stdout.strip()
+ cfg={'environment':'development','app_url':f'http://127.0.0.1:{httpport}','db_host':'127.0.0.1','db_port':dbport,'db_name':'talos_test','db_user':'root','db_password':'','admin_email':'owner@example.test','admin_name':'Test Owner','admin_password':password}
+ private=TMP/'install.json';private.write_text(json.dumps(cfg));os.chmod(private,0o600)
+ check('PHP preflight',run([PHP,str(APP/'bin/console.php'),'preflight']).returncode==0)
+ check('fresh SQL installation and installer lock','Installed' in run([PHP,str(APP/'bin/console.php'),'install',str(private)]).stdout)
+ second=subprocess.run([PHP,str(APP/'bin/console.php'),'install',str(private)],env=env,capture_output=True);check('reinstallation rejected',second.returncode!=0)
+ env['TALOS_ALLOW_TESTS']='1';env['TALOS_TEST_PASSWORD']=password
+ ids=json.loads(run([PHP,str(APP/'tests/fixtures.php')]).stdout)
+ if SOURCE!=ROOT:
+  original_config=(APP/'config/local.php').read_bytes();before_count=sql('SELECT COUNT(*) FROM offices')
+  for folder in ['app','public','bin','vendor','tests']:
+   if (ROOT/folder).exists():shutil.copytree(ROOT/folder,APP/folder,dirs_exist_ok=True)
+  check('rc1 upgrade keeps private config and existing offices',(APP/'config/local.php').read_bytes()==original_config and sql('SELECT COUNT(*) FROM offices')==before_count)
+
+ logweb=open(TMP/'web.log','w');web=subprocess.Popen([PHP,'-S',f'127.0.0.1:{httpport}','-t',str(APP/'public')],env=env,stdout=logweb,stderr=logweb);children.append(web);BASE=f'http://127.0.0.1:{httpport}/index.php'
+ for i in range(50):
+  try:
+   if session().get(BASE+'?page=login').status_code==200:break
+  except requests.ConnectionError:pass
+  time.sleep(.1)
+ owner=login('owner@example.test');a=login('officea@example.test');b=login('officeb@example.test');reader=login('reader@example.test')
+ check('real cookie sessions authenticate platform and offices')
+ for page in ['overview','analytics','offices','users','roles','subscriptions','plans','usage','integrations','jobs','audit','backups','announcements','releases','settings']:
+  r=owner.get(BASE+'?page='+page);check('platform page '+page,r.status_code==200 and '<main id="tl-main">' in r.text and 'Κωδικός ελέγχου:' not in r.text)
+ for page in ['overview','customers','policies','renewals','payments','coverage','products','needs','analytics','imports','files','portal','users','roles','requests','mail','integrations','purchases','audit','settings']:
+  r=a.get(BASE+'?page='+page);check('office page '+page,r.status_code==200 and '<main id="tl-main">' in r.text and 'Κωδικός ελέγχου:' not in r.text)
+ check('locked web installer',owner.get(BASE.replace('index.php','install.php')).status_code==403)
+ check('cross-office customer read denied',a.get(BASE+'?page=customer&id='+ids['B']['customer']).status_code==403)
+ check('reader cannot open roles',reader.get(BASE+'?page=roles').status_code==403)
+ before=sql('SELECT COUNT(*) FROM customers')
+ r=reader.post(BASE,data={'action':'customer-save','csrf':csrf(reader.get(BASE).text),'name':'NO WRITE'});check('reader POST write rejected',sql('SELECT COUNT(*) FROM customers')==before)
+ r=a.post(BASE,data={'action':'customer-save','csrf':'wrong','name':'CSRF'});check('CSRF write rejected',sql('SELECT COUNT(*) FROM customers')==before)
+ post(a,'customer-save',{'id':ids['B']['customer'],'name':'Cross tenant','email':'bad@example.test'});check('cross-office customer write denied',sql("SELECT name FROM customers WHERE id='"+ids['B']['customer']+"'")=='Συνθετικός πελάτης B')
+ post(a,'note-save',{'id':ids['A']['customer'],'body':'<script>alert(1)</script>'});r=a.get(BASE+'?page=customer&id='+ids['A']['customer']);check('notes store author and escape XSS','&lt;script&gt;' in r.text and '<script>alert(1)</script>' not in r.text)
+ # Real file upload stays private. Customer B cannot read it.
+ pdf=b'%PDF-1.4\n1 0 obj <</Type /Catalog>> endobj\n%%EOF'
+ post(a,'document-upload',{'customer_id':ids['A']['customer']},files={'file':('test.pdf',pdf,'application/pdf')});doc=sql('SELECT id FROM documents LIMIT 1');check('private upload stored',len(doc)==32)
+ check('foreign-office file denied',b.get(BASE+'?page=download&id='+doc).status_code==403)
+ check('own file download matches',a.get(BASE+'?page=download&id='+doc).content==pdf)
+ n=sql('SELECT COUNT(*) FROM documents');post(a,'document-upload',{'customer_id':ids['A']['customer']},files={'file':('bad.php',b'<?php echo 1;','application/x-php')});check('executable file rejected',sql('SELECT COUNT(*) FROM documents')==n)
+ # Invite activation is real, token replay/revocation are denied.
+ post(a,'portal-invite',{'id':ids['A']['customer']});body=sql("SELECT body FROM outbox ORDER BY created_at DESC LIMIT 1");token=re.search(r'token=([a-f0-9]{64})',body).group(1);guest=session();g=guest.get(BASE+'?page=activate&token='+token);r=guest.post(BASE,data={'action':'activate','csrf':csrf(g.text),'token':token,'password':password});insured=login('insureda@example.test');check('invite activates existing customer',sql('SELECT COUNT(*) FROM customers')==before)
+ check('unshared file hidden from insured',insured.get(BASE+'?page=download&id='+doc).status_code==403);post(a,'document-share',{'id':doc});check('shared file available to insured',insured.get(BASE+'?page=download&id='+doc).content==pdf)
+ for page in ['overview','policies','files','payments','methods','requests','profile','acceptances']:check('insured page '+page,insured.get(BASE+'?page='+page).status_code==200)
+ # Partial payments, duplicate confirmation and analytics use actual receipt dates.
+ post(a,'payment-create',{'customer_id':ids['A']['customer'],'policy_id':ids['A']['policy'],'amount':'240.00','due_on':TODAY});pid=sql('SELECT id FROM payments LIMIT 1')
+ post(a,'payment-review',{'id':pid,'received':'100.00','received_on':TODAY,'reference':'BANK-1','decision':'confirm'});check('partial payment recorded',sql('SELECT status FROM payments')=='partial')
+ post(a,'payment-review',{'id':pid,'received':'100.00','received_on':TODAY,'reference':'BANK-1','decision':'confirm'});check('duplicate receipt does not double credit',sql('SELECT received_cents FROM payments')=='10000')
+ post(a,'payment-review',{'id':pid,'received':'140.00','received_on':TODAY,'reference':'BANK-2','decision':'confirm'});check('final receipt settles request',sql('SELECT status FROM payments')=='paid' and sql('SELECT SUM(amount_cents) FROM payment_entries')=='24000')
+ r=a.get(BASE+'?page=analytics');check('dated receipt analytics','240,00 €' in r.text)
+ # Import replay, transaction checkpoint, no duplicate rows on identical replay.
+ stamp=run([PHP,'-r','echo gmdate("Y-m-d\\TH:i:s\\Z");']).stdout;payload={'schema_version':'talos.export.v1','source_id':'test-import','generated_at':stamp,'customers':[{'external_id':'EXT-C','full_name':'Import Customer'}],'policies':[{'external_id':'EXT-P','customer_external_id':'EXT-C','number':'EXT-001','branch':'Πυρός','expires_on':'2027-12-31','gross_premium':'120.00','net_premium':None}],'coverages':[]};raw=json.dumps(payload)
+ post(a,'import-preview',files={'file':('test.json',raw.encode(),'application/json')});rid=sql("SELECT id FROM import_runs WHERE status='ready' LIMIT 1");check('validated import preview',len(rid)==32);post(a,'import-apply',{'id':rid});check('transactional import applied',sql("SELECT COUNT(*) FROM customers WHERE name='Import Customer'")=='1')
+ post(a,'import-preview',files={'file':('test.json',raw.encode(),'application/json')});check('same export recognized',sql("SELECT COUNT(*) FROM import_runs WHERE status='identical'")=='1')
+ check('CSV export works and restricted reader cannot export','text/csv' in a.get(BASE+'?page=export').headers.get('Content-Type','') and reader.get(BASE+'?page=export').status_code==403)
+ # Platform cannot lose its final full administrator through ordinary edit.
+ ownerid=sql("SELECT id FROM users WHERE kind='platform' LIMIT 1");role=sql("SELECT role_id FROM users WHERE id='"+ownerid+"'");post(owner,'user-save',{'id':ownerid,'name':'Test Owner','email':'owner@example.test','role_id':role});check('last/current administrator protected',sql("SELECT active FROM users WHERE id='"+ownerid+"'")=='1')
+ # Reusable platform roles and protection against editing more privileged users.
+ post(owner,'role-save',{'name':'Limited manager','permissions[]':['overview.view','users.view','users.create','users.edit','users.assign','roles.view','roles.create','roles.edit']})
+ lowrole=sql("SELECT id FROM roles WHERE name='Limited manager'")
+ post(owner,'user-save',{'name':'Limited Manager','email':'limited@example.test','role_id':lowrole})
+ lowid=sql("SELECT id FROM users WHERE email='limited@example.test'");post(owner,'user-invite',{'id':lowid})
+ body=sql("SELECT body FROM outbox WHERE recipient='limited@example.test' ORDER BY created_at DESC LIMIT 1");lowtoken=re.search(r'token=([a-f0-9]{64})',body).group(1)
+ guest=session();g=guest.get(BASE+'?page=activate&token='+lowtoken);guest.post(BASE,data={'action':'activate','csrf':csrf(g.text),'token':lowtoken,'password':password});limited=login('limited@example.test')
+ post(limited,'user-save',{'id':ownerid,'name':'Owner','email':'takeover@example.test','role_id':role,'active':'1'});check('limited manager cannot edit full administrator',sql("SELECT email FROM users WHERE id='"+ownerid+"'")=='owner@example.test')
+ post(limited,'role-save',{'name':'Overgrant','all_access':'1'});check('role overgrant rejected',sql("SELECT COUNT(*) FROM roles WHERE name='Overgrant'")=='0')
+ # Subscriptions and SMS credit become effective exactly once after confirmation.
+ planid=sql("SELECT id FROM plans LIMIT 1")
+ features=['customers','policies','renewals','payments','coverage','products','needs','analytics','imports','files','portal','mail','users','roles','integrations','purchases','settings','audit','requests']
+ post(owner,'plan-save',{'id':planid,'name':'Test Plan','monthly':'99.00','annual':'990.00','active':'1','features[]':features})
+ post(a,'order-create',{'kind':'plan','plan_id':planid,'cycle':'monthly'});orderid=sql("SELECT id FROM orders WHERE kind='plan' LIMIT 1");post(owner,'order-confirm',{'id':orderid,'reference':'SUB-1'});end=sql("SELECT subscription_end FROM offices WHERE id='"+ids['A']['office']+"'");post(owner,'order-confirm',{'id':orderid,'reference':'SUB-1'});check('subscription applied once',sql("SELECT subscription_end FROM offices WHERE id='"+ids['A']['office']+"'")==end and sql("SELECT paid_at FROM orders WHERE id='"+orderid+"'")!='NULL')
+ post(owner,'tariff-save',{'kind':'sms','quantity':'100','amount':'7.00','enabled':'1'});post(a,'order-create',{'kind':'sms'});smsorder=sql("SELECT id FROM orders WHERE kind='sms' LIMIT 1");post(owner,'order-confirm',{'id':smsorder,'reference':'SMS-1'});post(owner,'order-confirm',{'id':smsorder,'reference':'SMS-1'});check('SMS wallet credit idempotent',sql("SELECT SUM(delta) FROM wallet_ledger WHERE office_id='"+ids['A']['office']+"'")=='100')
+ check('financial analytics updated from transactions','106,00 €' in owner.get(BASE+'?page=analytics').text)
+ # A consumed invitation cannot change the password a second time.
+ g=guest.get(BASE+'?page=activate&token='+lowtoken);r=guest.post(BASE,data={'action':'activate','csrf':csrf(g.text),'token':lowtoken,'password':password+'changed'});check('consumed invitation cannot reactivate','δεν είναι διαθέσιμη' in r.text)
+ # Folder-restricted analytics must not aggregate another customer's receipts.
+ post(a,'customer-save',{'name':'Hidden Customer','email':'hidden@example.test'});hidden=sql("SELECT id FROM customers WHERE name='Hidden Customer'")
+ post(a,'payment-create',{'customer_id':hidden,'amount':'100.00','due_on':TODAY});hidpay=sql("SELECT id FROM payments WHERE customer_id='"+hidden+"'")
+ post(a,'payment-review',{'id':hidpay,'received':'100.00','received_on':TODAY,'reference':'HIDDEN-1','decision':'confirm'})
+ sql("UPDATE roles SET permissions='[\"overview.view\",\"customers.view\",\"policies.view\",\"files.view\",\"analytics.view\"]' WHERE name='Ανάγνωση πελατών'")
+ r=reader.get(BASE+'?page=analytics');check('folder restrictions also apply to aggregate analytics','240,00 €' in r.text and '340,00 €' not in r.text)
+ check('same-office unassigned customer blocked',reader.get(BASE+'?page=customer&id='+hidden).status_code==403)
+ # Renewal scheduling doesn't repeat, email transport remains disabled by default.
+ run([PHP,str(APP/'bin/console.php'),'reminders','10']);run([PHP,str(APP/'bin/console.php'),'reminders','10']);check('scheduled reminders idempotent',sql('SELECT COUNT(*) FROM reminder_log')=='2');check('mail delivery disabled until configured','blocked' in run([PHP,str(APP/'bin/console.php'),'worker']).stdout)
+ # Restored settings tabs and a real authenticated STARTTLS submission to a local sink.
+ for tab in ['general','security','email','registration','billing','links','system']:
+  r=owner.get(BASE+'?page=settings&tab='+tab);check('platform settings '+tab,r.status_code==200 and 'Κωδικός ελέγχου:' not in r.text)
+ for tab in ['general','payments','email','portal','users','links','system']:
+  r=a.get(BASE+'?page=settings&tab='+tab);check('office settings '+tab,r.status_code==200 and 'Κωδικός ελέγχου:' not in r.text)
+ post(owner,'settings-section-save',{'section':'security','return_tab':'security','session_minutes':'25','login_attempts':'4','block_minutes':'10','password_min':'12'})
+ check('security policy persisted','25' in sql("SELECT value FROM settings WHERE name='policy_security'"))
+ cert=TMP/'smtp.crt';key=TMP/'smtp.key'
+ run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-keyout',str(key),'-out',str(cert),'-days','30','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost,IP:127.0.0.1','-addext','basicConstraints=critical,CA:TRUE'])
+ run([PHP,'-r',"$p=$argv[1];$c=require $p;$c['smtp_ca_file']=$argv[2];file_put_contents($p,'<?php return '.var_export($c,true).';');",str(APP/'config/local.php'),str(cert)])
+ smtp_password=secrets.token_urlsafe(28);sink=TestSMTPServer(cert,key,smtp_password).start()
+ def mail_config(pwd=smtp_password,allowed='owner@example.test\nofficea@example.test\nofficeb@example.test\nnew-office@example.test'):
+  return post(owner,'mail-settings-save',{'transport':'smtp','from':'sender@example.test','sender_name':'TALOS test','reply_to':'owner@example.test','host':'localhost','port':str(sink.server_address[1]),'encryption':'starttls','username':sink.username,'smtp_password':pwd,'allowed_recipients':allowed},page='settings&tab=email')
+ r=mail_config();check('SMTP password encrypted and absent from page',smtp_password not in r.text and smtp_password not in sql("SELECT value FROM settings WHERE name='mail_config' AND scope_id='platform'"))
+ post(owner,'mail-test',{'test_recipient':'owner@example.test'},page='settings&tab=email')
+ check('authenticated STARTTLS test email submitted',sql("SELECT status FROM outbox WHERE recipient='owner@example.test' ORDER BY created_at DESC,id DESC LIMIT 1")=='submitted' and len(sink.messages)==1)
+ before_messages=len(sink.messages);post(owner,'office-save',{'name':'New office via SMTP','owner':'New owner','email':'new-office@example.test'})
+ newoffice=sql("SELECT id FROM offices WHERE email='new-office@example.test'");check('office invitation automatically submitted',sql("SELECT status FROM outbox WHERE recipient='new-office@example.test' LIMIT 1")=='submitted' and len(sink.messages)==before_messages+1)
+ submitted=sql("SELECT id FROM outbox WHERE recipient='new-office@example.test' LIMIT 1");post(owner,'mail-dispatch',{'id':submitted},page='jobs');check('submitted invitation cannot double send',len(sink.messages)==before_messages+1)
+ before_messages=len(sink.messages);post(owner,'office-save',{'name':'Blocked staging office','owner':'Blocked owner','email':'blocked@example.test'})
+ blocked=sql("SELECT id FROM outbox WHERE recipient='blocked@example.test' LIMIT 1");blockedoffice=sql("SELECT id FROM offices WHERE email='blocked@example.test'")
+ check('staging allowlist blocks before SMTP',sql("SELECT status FROM outbox WHERE id='"+blocked+"'")=='blocked' and len(sink.messages)==before_messages)
+ mail_config(allowed='owner@example.test\nofficea@example.test\nofficeb@example.test\nnew-office@example.test\nblocked@example.test')
+ post(owner,'mail-dispatch',{'id':blocked},page='jobs');check('existing blocked invitation safely sent after config',sql("SELECT status FROM outbox WHERE id='"+blocked+"'")=='submitted' and len(sink.messages)==before_messages+1)
+ # A definitely rejected AUTH may retry explicitly; unknown DATA acceptance may not.
+ mail_config(pwd='incorrect-password');post(owner,'mail-test',{'test_recipient':'owner@example.test'},page='settings&tab=email')
+ failed=sql("SELECT id FROM outbox WHERE status='failed' LIMIT 1");check('bad SMTP authentication visibly failed',len(failed)==32)
+ mail_config();post(owner,'mail-dispatch',{'id':failed},page='jobs');check('failed before acceptance can retry once',sql("SELECT status FROM outbox WHERE id='"+failed+"'")=='submitted')
+ sink.drop_after_data=True;post(owner,'mail-test',{'test_recipient':'owner@example.test'},page='settings&tab=email');unknown=sql("SELECT id FROM outbox WHERE status='unknown' LIMIT 1");before_messages=len(sink.messages)
+ check('missing final DATA acknowledgement is unknown',len(unknown)==32)
+ post(owner,'mail-dispatch',{'id':unknown},page='jobs');check('unknown outcome not retried',len(sink.messages)==before_messages)
+ sink.drop_after_data=False
+ # No SMTP key, password, or invitation token is returned by the settings or queue pages.
+ for endpoint in ['settings&tab=email','jobs']:
+  html=owner.get(BASE+'?page='+endpoint).text;check('secret-free UI '+endpoint,smtp_password not in html and 'password_cipher' not in html and 'token=' not in html)
+ mail_config(allowed='owner@example.test\nofficea@example.test\nofficeb@example.test\nnew-office@example.test\nblocked@example.test');before_messages=len(sink.messages)
+ post(owner,'office-owner-invite',{'id':blockedoffice});check('existing office owner can receive a new invitation',len(sink.messages)==before_messages+1)
+
+ # Real AJAX endpoint responses are rendered beside the action in the browser.
+ feedback_fixtures={}
+ def json_test(to='owner@example.test',payload=None):
+  g=owner.get(BASE+'?page=settings&tab=email')
+  p=payload or {'action':'mail-test','csrf':csrf(g.text),'test_recipient':to,'submission_id':re.search(r'name="submission_id" value="([^"]+)"',g.text).group(1)}
+  r=owner.post(BASE,data=p,headers={'Accept':'application/json'})
+  assert r.headers.get('content-type','').startswith('application/json'),r.text[:200]
+  return r,p
+ before_messages=len(sink.messages);r,replay=json_test();feedback_fixtures['submitted']=r.json()
+ check('AJAX test returns submitted recipient and reference',r.status_code==200 and r.json()['status']=='submitted' and r.json()['recipient']=='owner@example.test' and len(sink.messages)==before_messages+1)
+ r,_=json_test(payload=replay);check('replayed test submission does not resend',r.json()['status']=='submitted' and len(sink.messages)==before_messages+1)
+ html=owner.get(BASE+'?page=settings&tab=email').text
+ check('last test outcome persists beside button after refresh','id="mail-test-result" class="mail-feedback" data-state="submitted"' in html and 'Τελευταίες δικές σας δοκιμές' in html)
+ r,_=json_test(to='not-allowed@example.test');feedback_fixtures['blocked']=r.json();check('AJAX staging block has explicit inline reason',r.json()['status']=='blocked' and len(sink.messages)==before_messages+1)
+ mail_config(pwd='incorrect-password');r,_=json_test();feedback_fixtures['failed']=r.json();check('AJAX auth failure gives safe actionable cause',r.json()['status']=='failed' and 'πιστοποίηση' in r.json()['message'] and '535' in r.json()['message'] and 'incorrect-password' not in r.text)
+ mail_config();sink.drop_after_data=True;r,_=json_test();feedback_fixtures['unknown']=r.json();check('AJAX uncertain delivery truthfully unknown',r.json()['status']=='unknown');sink.drop_after_data=False
+ r,_=json_test(to='invalid-email');feedback_fixtures['error']=r.json();check('AJAX validation returns explicit JSON error',r.status_code==400 and r.json()['status']=='error')
+ old_count=sql('SELECT COUNT(*) FROM outbox');bad={**replay,'csrf':'invalid'};r,_=json_test(payload=bad);check('AJAX CSRF rejection does not send',r.status_code==400 and r.json()['status']=='error' and sql('SELECT COUNT(*) FROM outbox')==old_count)
+ g=owner.get(BASE+'?page=settings&tab=email');r=owner.post(BASE,data={'action':'mail-settings-save','csrf':csrf(g.text),'transport':'smtp','from':'sender@example.test','sender_name':'TALOS test','reply_to':'owner@example.test','host':'localhost','port':'99999','encryption':'starttls','username':sink.username},allow_redirects=False)
+ check('native settings error stays at relevant inline result',r.status_code==303 and r.headers['Location'].endswith('page=settings&tab=email#mail-save-result'))
+ g=owner.get(BASE+'?page=settings&tab=email');payload={'action':'mail-test','csrf':csrf(g.text),'test_recipient':'owner@example.test','submission_id':re.search(r'name="submission_id" value="([^"]+)"',g.text).group(1)}
+ r=owner.post(BASE,data=payload,allow_redirects=False);check('native test redirects to result beside button',r.status_code==303 and r.headers['Location'].endswith('#mail-test-result'))
+ g=owner.get(BASE+'?page=settings&tab=email');r=owner.post(BASE,data={'action':'mail-settings-save','csrf':csrf(g.text),'transport':'smtp','from':'sender@example.test','sender_name':'TALOS test','reply_to':'owner@example.test','host':'localhost','port':str(sink.server_address[1]),'encryption':'starttls','username':sink.username,'allowed_recipients':'owner@example.test'},headers={'Accept':'application/json'});feedback_fixtures['saved']=r.json()
+ check('AJAX save is distinct from test and secret-free',r.status_code==200 and r.json()['status']=='saved' and r.json()['transport']=='smtp' and 'δοκιμή' in r.json()['message'] and smtp_password not in r.text)
+ officehtml=a.get(BASE+'?page=settings&tab=email').text
+ check('mail test history cannot cross actors or offices','not-allowed@example.test' not in officehtml and 'id="mail-test-result" class="mail-feedback" data-state="idle"' in officehtml)
+ preview_fixture=ROOT.parent/'php-settings-preview';preview_fixture.mkdir(exist_ok=True)
+ (preview_fixture/'mail-feedback-fixtures.json').write_text(json.dumps(feedback_fixtures,ensure_ascii=False))
+
+ # Drive source setup is office-scoped; real private credentials are never used in tests.
+ source_sa={'type':'service_account','client_email':'source-test@fixture.iam.gserviceaccount.com','private_key':key.read_text()}
+ source_body=json.dumps(source_sa)
+ r=post(a,'source-save',{'drive_folder':'https://drive.google.com/drive/folders/folder-fixture-123','source_pattern':'*','interval_minutes':'60'},page='imports',files={'service_account':('service-account.json',source_body,'application/json')})
+ check('source credentials encrypted and absent from HTML',source_sa['private_key'] not in r.text and source_sa['private_key'] not in sql("SELECT value FROM settings WHERE name='drive_source_credentials' AND scope_id='"+ids['A']['office']+"'"))
+ before_sources=sql("SELECT value FROM settings WHERE name='drive_source' AND scope_id='"+ids['A']['office']+"'")
+ post(reader,'source-save',{'drive_folder':'folder-foreign-123','source_pattern':'*','interval_minutes':'60'})
+ check('restricted staff cannot change source',sql("SELECT value FROM settings WHERE name='drive_source' AND scope_id='"+ids['A']['office']+"'")==before_sources)
+ post(a,'source-save',{'drive_folder':'folder-fixture-123','source_pattern':'*','interval_minutes':'60','auto_apply':'1'},page='imports');check('automatic first import cannot bypass approval',json.loads(sql("SELECT value FROM settings WHERE name='drive_source' AND scope_id='"+ids['A']['office']+"'"))['auto_apply'] is False)
+ post(a,'source-queue',{},page='imports');check('large source download queued honestly','queued' in sql("SELECT value FROM settings WHERE name='drive_source_state' AND scope_id='"+ids['A']['office']+"'"))
+ source_test=subprocess.run([PHP,str(APP/'tests/source-sync.php'),ids['A']['office'],ids['B']['office']],env=env,capture_output=True,text=True)
+ assert source_test.returncode==0,source_test.stderr[-3000:]
+ source_result=json.loads(source_test.stdout)
+ for source_check in source_result['checks']:check(source_check)
+ run([PHP,str(APP/'bin/source-worker.php')]);check('scheduled source worker heartbeat recorded','at' in sql("SELECT value FROM settings WHERE name='source_worker_heartbeat'"))
+ zip_test=TMP/'normalized.zip'
+ import zipfile
+ with zipfile.ZipFile(zip_test,'w') as z:z.writestr('talos-export.json',raw)
+ zip_hash=__import__('hashlib').sha256(raw.encode()).hexdigest();before_zip=int(sql("SELECT COUNT(*) FROM import_runs WHERE file_hash='"+zip_hash+"'"))
+ post(a,'import-preview',files={'file':('normalized.zip',zip_test.read_bytes(),'application/zip')});check('manual zipped JSON uses validated import core',int(sql("SELECT COUNT(*) FROM import_runs WHERE file_hash='"+zip_hash+"'"))==before_zip+1)
+
+ # Platform administrators activate bridges per office; office users cannot grant access.
+ grant={'office_id':ids['A']['office'],'enable_bluebyte_backup':'1','enable_bluebyte_xml':'1','enable_generic':'1','active_bridge':'bluebyte_backup','backup_name':'demo.bak','bridge_source_id':'bluebyte','mapping_preset':'','generic_preset':'standard','drive_folder':'folder-fixture-123','source_pattern':'*','interval_minutes':'60'}
+ check('platform integrations exposes central bridge management','Γέφυρες δεδομένων' in owner.get(BASE+'?page=integrations').text)
+ post(owner,'bridge-office-save',grant,page='integrations')
+ check('platform activates selected bridges for one office',len(json.loads(sql("SELECT value FROM settings WHERE name='bridge_access' AND scope_id='"+ids['A']['office']+"'"))['enabled'])==3)
+ check('another office does not inherit activated bridges','name="import_files[]"' not in b.get(BASE+'?page=imports').text and not sql("SELECT value FROM settings WHERE name='bridge_access' AND scope_id='"+ids['B']['office']+"'"))
+ before_grant=sql("SELECT value FROM settings WHERE name='bridge_access' AND scope_id='"+ids['A']['office']+"'")
+ post(a,'bridge-office-save',{**grant,'office_id':ids['B']['office']})
+ check('office user cannot grant bridges to another tenant',not sql("SELECT value FROM settings WHERE name='bridge_access' AND scope_id='"+ids['B']['office']+"'") and sql("SELECT value FROM settings WHERE name='bridge_access' AND scope_id='"+ids['A']['office']+"'")==before_grant)
+ check('platform can observe selected office progress',owner.get(BASE+'?page=bridge-progress&office='+ids['A']['office']).status_code==200)
+ check('office cannot use platform progress route',a.get(BASE+'?page=bridge-progress&office='+ids['B']['office']).status_code==403)
+ check('platform bridge panel does not expose private Drive key',source_sa['private_key'] not in owner.get(BASE+'?page=integrations&office='+ids['A']['office']).text)
+
+ # Schema download is the third source action, revealed only when discovery needs mapping.
+ source_state_sql="SELECT value FROM settings WHERE name='drive_source_state' AND scope_id='"+ids['A']['office']+"'"
+ saved_source_state=sql(source_state_sql)
+ def source_state(value):
+  encoded=json.dumps(value,ensure_ascii=False).encode().hex()
+  sql("UPDATE settings SET value=CONVERT(0x"+encoded+" USING utf8mb4) WHERE name='drive_source_state' AND scope_id='"+ids['A']['office']+"'")
+ def source_actions(html):return re.search(r'<div class="tl-actions" data-source-actions>(.*?)</div>',html,re.S).group(1)
+ def schema_tag(html):return re.search(r'<a\b[^>]*data-source-schema-download[^>]*>',html).group(0)
+ schema_file=APP/'storage/offices'/ids['A']['office']/'source-cache/bluebyte-schema.json'
+ schema_file.parent.mkdir(parents=True,exist_ok=True)
+ source_state({'status':'needs_mapping','message':'Discovery complete; mapping required'})
+ schema_file.write_text('')
+ check('empty schema never enables download',' hidden' in schema_tag(a.get(BASE+'?page=imports').text) and not a.get(BASE+'?page=import-progress').json()['controls']['schema_download'])
+ schema_body={'columns':[],'foreign_keys':[],'primary_keys':[],'schema_sha256':'f'*64}
+ schema_file.write_text(json.dumps(schema_body));os.chmod(schema_file,0o600)
+ schema_html=a.get(BASE+'?page=imports').text;actions=source_actions(schema_html)
+ check('schema download is third button in same source action row',re.findall(r'<(form|a)\b',actions)==['form','form','a'] and actions.index('value="source-check"')<actions.index('value="source-queue"')<actions.index('data-source-schema-download') and 'class="tl-button tl-primary"' in schema_tag(actions))
+ check('schema download appears for completed discovery awaiting mapping',' hidden' not in schema_tag(schema_html) and a.get(BASE+'?page=import-progress').json()['controls']['schema_download'])
+ downloaded=a.get(BASE+'?page=import-schema');check('office schema download remains authenticated and is an attachment',downloaded.status_code==200 and downloaded.json()==schema_body and 'attachment' in downloaded.headers.get('Content-Disposition',''))
+ platform_html=owner.get(BASE+'?page=integrations&office='+ids['A']['office']).text
+ platform_row=re.search(r'<div class="tl-actions">(?:(?!</div>).)*data-source-schema-download(?:(?!</div>).)*</div>',platform_html,re.S).group(0)
+ check('platform schema action also stays third in the matching office row',re.findall(r'<(form|a)\b',platform_row)==['form','form','a'] and ' hidden' not in schema_tag(platform_row))
+ for stage in ['queued','checking','ready','applied','unchanged','failed']:
+  source_state({'status':stage})
+  check('schema download hidden when '+stage,' hidden' in schema_tag(a.get(BASE+'?page=imports').text) and not a.get(BASE+'?page=import-progress').json()['controls']['schema_download'])
+ source_state({'status':'needs_mapping'})
+ progress_file=schema_file.parent/'progress.json';old_progress=progress_file.read_bytes()
+ legacy_progress=json.loads(old_progress);legacy_progress['stage']='needs_bridge';legacy_progress['terminal']=True;progress_file.write_text(json.dumps(legacy_progress))
+ status=a.get(BASE+'?page=import-progress').json()
+ check('existing rc5 mapping state displays mapping wait without rerunning SQL',status['progress']['stage']=='needs_mapping' and status['progress']['terminal'] and status['controls']['schema_download'])
+ progress_file.write_bytes(old_progress)
+ legacy_state={'status':'unchanged','message':'File did not change','report':{'kind':'bluebyte_backup','reports':1,'databases':[],'expanded_bytes':1},'last_run_id':None}
+ source_state(legacy_state)
+ legacy_progress['stage']='unchanged';progress_file.write_text(json.dumps(legacy_progress))
+ legacy_html=a.get(BASE+'?page=imports').text;legacy_poll=a.get(BASE+'?page=import-progress').json()
+ check('rc6 unchanged page restores pending mapping and third button immediately','αναμονή πρώτης αντιστοίχισης' in legacy_html and ' hidden' not in schema_tag(legacy_html) and legacy_poll['source']['status']=='needs_mapping' and legacy_poll['source']['transport_status']=='unchanged' and legacy_poll['progress']['stage']=='needs_mapping' and legacy_poll['controls']['schema_download'])
+ check('unchanged mapping display never reports completed import',legacy_poll['progress']['percent'] is None and 'δεν έχει γίνει εισαγωγή' in legacy_poll['progress']['message'] and legacy_poll['progress']['stage']!='completed')
+ source_state({'status':'needs_mapping'});progress_file.write_bytes(old_progress)
+ check('schema availability does not leak across offices',not b.get(BASE+'?page=import-progress').json()['controls']['schema_download'] and ' hidden' in schema_tag(b.get(BASE+'?page=imports').text))
+ reader_role=sql("SELECT role_id FROM users WHERE email='reader@example.test'");saved_permissions=sql("SELECT permissions FROM roles WHERE id='"+reader_role+"'")
+ sql("UPDATE users SET folders_all=1 WHERE email='reader@example.test'")
+ sql("UPDATE roles SET permissions='[\"imports.view\",\"imports.run\"]' WHERE id='"+reader_role+"'")
+ check('staff without configure permission cannot see or download schema','data-source-schema-download' not in reader.get(BASE+'?page=imports').text and reader.get(BASE+'?page=import-schema').status_code==403 and not reader.get(BASE+'?page=import-progress').json()['controls']['schema_download'])
+ sql("UPDATE users SET folders_all=0 WHERE email='reader@example.test'");sql("UPDATE roles SET permissions=CONVERT(0x"+saved_permissions.encode().hex()+" USING utf8mb4) WHERE id='"+reader_role+"'")
+ source_state(json.loads(saved_source_state));schema_file.unlink()
+
+ # CSV/XML adapters and real queued file imports use the same existing SQL core.
+ adapters=json.loads(run([PHP,str(APP/'tests/import-adapters.php')]).stdout)
+ for label in adapters['checks']:check(label)
+ g=a.get(BASE+'?page=import-progress');check('office progress JSON endpoint authenticated',g.status_code==200 and 'progress' in g.json())
+ check('restricted folder user cannot inspect whole-office progress',reader.get(BASE+'?page=import-progress').status_code==403)
+ check('other office cannot see progress history of office A',b.get(BASE+'?page=import-progress').json().get('progress',{}).get('job_id')!=g.json().get('progress',{}).get('job_id'))
+ post(b,'import-files-queue',{'preset':'standard','export_version':'2026-01-01T10:00:00Z'},files=[('import_files[]',('denied.csv',b'customer_id;full_name\nX;FORBIDDEN\n','text/csv'))])
+ check('disabled bridge cannot queue files',sql("SELECT COUNT(*) FROM customers WHERE name='FORBIDDEN'")=='0' and not (APP/'storage/offices'/ids['B']['office']/'source-cache/file-job').exists())
+ version=__import__('datetime').datetime.now(__import__('datetime').timezone.utc)-__import__('datetime').timedelta(hours=1)
+ def version_at(delta=0):return (version+__import__('datetime').timedelta(seconds=delta)).strftime('%Y-%m-%dT%H:%M:%SZ')
+ csv_body='customer_id;full_name;policy_id;number;expires_on;gross_premium;branch\nCSV-C1;CSV Synthetic;CSV-P1;CSV-N1;'+TODAY+';123.45;Auto\n'
+ post(a,'import-files-queue',{'preset':'standard','export_version':version_at()},page='imports',files=[('import_files[]',('data.csv',csv_body.encode(),'text/csv'))])
+ check('CSV upload queues without changing customer records',sql("SELECT COUNT(*) FROM customers WHERE name='CSV Synthetic'")=='0')
+ run([PHP,str(APP/'bin/source-worker.php')]);rid=sql("SELECT r.id FROM import_runs r JOIN import_sources s ON r.source_id=s.id WHERE s.office_id='"+ids['A']['office']+"' AND s.name='standard' AND r.status='ready' ORDER BY r.created_at DESC LIMIT 1")
+ check('worker produces CSV preview with approval required',len(rid)==32 and a.get(BASE+'?page=import-progress').json()['progress']['stage']=='ready')
+ post(a,'import-apply',{'id':rid},page='imports');cid=sql("SELECT id FROM customers WHERE name='CSV Synthetic'")
+ check('CSV approved import writes actual customer and policy',len(cid)==32 and sql("SELECT gross_cents FROM policies WHERE number='CSV-N1'")=='12345')
+ sql("UPDATE customers SET phone='2100000000',mobile='6900000000' WHERE id='"+cid+"'")
+ post(a,'import-files-queue',{'preset':'standard','export_version':version_at(60)},page='imports',files=[('import_files[]',('data.csv',csv_body.replace('CSV Synthetic','CSV Updated').encode(),'text/csv'))])
+ run([PHP,str(APP/'bin/source-worker.php')]);rid=sql("SELECT r.id FROM import_runs r JOIN import_sources s ON r.source_id=s.id WHERE s.office_id='"+ids['A']['office']+"' AND s.name='standard' AND r.status='ready' ORDER BY r.generated_at DESC LIMIT 1")
+ post(a,'import-apply',{'id':rid},page='imports')
+ check('CSV updates existing IDs without duplicate policies',sql("SELECT COUNT(*) FROM policies WHERE number='CSV-N1'")=='1' and sql("SELECT name FROM customers WHERE id='"+cid+"'")=='CSV Updated')
+ check('unmapped fields preserve existing local contact data',sql("SELECT CONCAT(phone,':',mobile) FROM customers WHERE id='"+cid+"'")=='2100000000:6900000000')
+ summary=json.loads(sql("SELECT report FROM import_runs WHERE id='"+rid+"'"))['summary']
+ check('applied import reports real new update unchanged counts',summary['customers_updated']==1 and summary['policies_new']==0 and summary['policies_unchanged']==1)
+ # A previous snapshot is never an allowlist: the next file can add new external IDs.
+ expanded_csv=csv_body.replace('CSV Synthetic','CSV Updated')+'CSV-C2;CSV Newly Added;CSV-P2;CSV-N2;'+TODAY+';88.00;Fire\n'
+ post(a,'import-files-queue',{'preset':'standard','export_version':version_at(90)},page='imports',files=[('import_files[]',('expanded.csv',expanded_csv.encode(),'text/csv'))])
+ run([PHP,str(APP/'bin/source-worker.php')]);rid=sql("SELECT r.id FROM import_runs r JOIN import_sources s ON r.source_id=s.id WHERE s.office_id='"+ids['A']['office']+"' AND s.name='standard' AND r.status='ready' ORDER BY r.generated_at DESC LIMIT 1")
+ check('new customer after baseline is revalidated before application',sql("SELECT COUNT(*) FROM customers WHERE name='CSV Newly Added'")=='0' and len(rid)==32)
+ post(a,'import-apply',{'id':rid},page='imports');expanded_summary=json.loads(sql("SELECT report FROM import_runs WHERE id='"+rid+"'"))['summary']
+ check('new external ID grows population without fixed baseline filter',sql("SELECT COUNT(*) FROM customers WHERE name='CSV Newly Added'")=='1' and sql("SELECT COUNT(*) FROM policies WHERE number='CSV-N2'")=='1' and expanded_summary['customers_new']==1 and expanded_summary['customers_unchanged']==1)
+ check('adding a new customer retains earlier customer identity and local fields',sql("SELECT name FROM customers WHERE id='"+cid+"'")=='CSV Updated' and sql("SELECT phone FROM customers WHERE id='"+cid+"'")=='2100000000')
+ post(a,'note-save',{'id':cid,'body':'Keep this customer history after expiry'})
+ post(a,'document-upload',{'customer_id':cid},files={'file':('retained-policy.pdf',pdf,'application/pdf')})
+ retained_document=sql("SELECT id FROM documents WHERE customer_id='"+cid+"' AND name='retained-policy.pdf'")
+ expired_day=(__import__('datetime').date.fromisoformat(TODAY)-__import__('datetime').timedelta(days=1)).isoformat()
+ sql("UPDATE policies SET expires_on='"+expired_day+"' WHERE number='CSV-N1'")
+ retained_policy=sql("SELECT id FROM policies WHERE number='CSV-N1'")
+ remaining_csv=expanded_csv.splitlines()[0]+'\n'+expanded_csv.splitlines()[2]+'\n'
+ post(a,'import-files-queue',{'preset':'standard','export_version':version_at(100)},page='imports',files=[('import_files[]',('remaining.csv',remaining_csv.encode(),'text/csv'))])
+ run([PHP,str(APP/'bin/source-worker.php')]);rid=sql("SELECT r.id FROM import_runs r JOIN import_sources s ON r.source_id=s.id WHERE s.office_id='"+ids['A']['office']+"' AND s.name='standard' AND r.status='ready' ORDER BY r.generated_at DESC LIMIT 1")
+ post(a,'import-apply',{'id':rid},page='imports')
+ check('customer omitted after expiry retains the same card and expired policy',sql("SELECT name FROM customers WHERE id='"+cid+"'")=='CSV Updated' and sql("SELECT expires_on FROM policies WHERE id='"+retained_policy+"'")==expired_day)
+ check('customer history and notes survive a smaller source snapshot',sql("SELECT COUNT(*) FROM notes WHERE customer_id='"+cid+"' AND body='Keep this customer history after expiry'")=='1' and sql("SELECT COUNT(*) FROM customers WHERE name IN ('CSV Updated','CSV Newly Added')")=='2')
+ check('expired customer document stays downloadable after omission',len(retained_document)==32 and a.get(BASE+'?page=download&id='+retained_document).content==pdf)
+ post(a,'import-files-queue',{'preset':'standard','export_version':version_at(-60)},page='imports',files=[('import_files[]',('old.csv',csv_body.encode(),'text/csv'))])
+ run([PHP,str(APP/'bin/source-worker.php')]);check('older CSV snapshot blocked without overwriting current data',a.get(BASE+'?page=import-progress').json()['progress']['stage']=='blocked' and sql("SELECT name FROM customers WHERE id='"+cid+"'")=='CSV Updated')
+ post(a,'import-files-queue',{'preset':'standard','export_version':version_at(120)},page='imports',files=[('import_files[]',('invalid.csv',csv_body.replace('123.45','bad').encode(),'text/csv'))])
+ failed_worker=subprocess.run([PHP,str(APP/'bin/source-worker.php')],env=env,capture_output=True,text=True)
+ check('CSV validation failure is visible and does not apply data',failed_worker.returncode==1 and a.get(BASE+'?page=import-progress').json()['progress']['stage']=='failed' and sql("SELECT gross_cents FROM policies WHERE number='CSV-N1'")=='12345')
+ fields={'preset_id':'fixture','preset_name':'Fixture mapping','preset_source':'fixture-csv','delimiter':';','encoding':'UTF-8','date_format':'Y-m-d','decimal':'.','map_customer_id':'CRM_ID','map_full_name':'Name'}
+ post(a,'import-preset-save',fields,page='imports')
+ check('custom mapping saved per office','fixture' in json.loads(sql("SELECT value FROM settings WHERE name='import_presets' AND scope_id='"+ids['A']['office']+"'")))
+ post(reader,'import-preset-save',{**fields,'preset_name':'FORBIDDEN'})
+ check('restricted user cannot change mappings','FORBIDDEN' not in sql("SELECT value FROM settings WHERE name='import_presets' AND scope_id='"+ids['A']['office']+"'"))
+ check('mapping not exposed to another office','Fixture mapping' not in b.get(BASE+'?page=imports').text)
+ drive_adapter=json.loads(run([PHP,str(APP/'tests/adapter-source.php'),ids['A']['office']]).stdout)
+ native_fixture=TMP/'native-export.json'
+ run(['python3',str(APP/'tests/test_bluebyte_native.py'),'--fixture',str(native_fixture)])
+ native_result=json.loads(run([PHP,str(APP/'tests/native-bluebyte.php'),ids['A']['office'],ids['B']['office'],str(native_fixture)]).stdout)
+ for label in native_result['checks']:check(label)
+ native_card=a.get(BASE+'?page=customer&id='+native_result['native_customer_id']).text
+ check('native customer history is visible in correct customer card','source_history' in native_card and 'Στοιχεία πηγής' in native_card)
+ native_policy=a.get(BASE+'?page=policy&id='+native_result['native_policy_id']).text
+ check('native original profile and secondary contacts are visible',all(x in native_card for x in ['BlueByte · Στοιχεία πηγής και όλες οι διευθύνσεις','Τηλέφωνο 2','Email 2']))
+ check('native profile cannot cross office', 'BlueByte · Στοιχεία πηγής και όλες οι διευθύνσεις' not in b.get(BASE+'?page=customer&id='+native_result['native_customer_id']).text)
+ check('native endorsements are visible within linked policy','Πρόσθετη πράξη' in native_policy and 'Μεταβολή Π.Π.' in native_policy)
+ money_form=a.get(BASE+'?page=policy&id='+ids['A']['policy']).text
+ check('money fields render Greek grouping hint and decimal keyboard', 'placeholder="1.234,56"' in money_form and 'inputmode="decimal"' in money_form)
+ money_data=json.loads(sql("SELECT JSON_OBJECT('id',id,'customer_id',customer_id,'number',number,'title',title,'description',COALESCE(description,''),'insurer',COALESCE(insurer,''),'branch',COALESCE(branch,''),'starts_on',COALESCE(starts_on,''),'expires_on',expires_on,'management',management) FROM policies WHERE id='"+ids['A']['policy']+"'"))
+ money_data.update(gross='1.234,56',net='1.000,00',commission='10,00')
+ post(a,'policy-save',money_data)
+ check('Greek grouped money form submits exact cents',sql("SELECT gross_cents FROM policies WHERE id='"+ids['A']['policy']+"'")=='123456')
+ check('saved form redisplays grouped two-decimal amount','value="1.234,56"' in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text)
+ money_data.update(gross='240,00',net='200,00');post(a,'policy-save',money_data)
+ for label in drive_adapter['checks']:check(label)
+
+ # Rendering parity checks use the same HTTP-authenticated pages as a native installation.
+ html=owner.get(BASE+'?page=settings&tab=links').text
+ check('approved TALOS layout and local icon asset restored',all(x in html for x in ['id="talos-panel-preview"','class="tl-sidebar"','class="tl-brand"','class="tl-topbar"','assets/talos-design.css','assets/talos-icons.js','Ρυθμίσεις · Σύνδεσμοι']))
+ check('settings seven tabs and original navigation labels',all(x in html for x in ['Γενικά','Ασφάλεια','Mail server','Εγγραφές','Χρεώσεις','Σύνδεσμοι','Σύστημα','Χρήστες &amp; ρόλοι','Αντίγραφα &amp; επαναφορά']))
+ check('users and roles share sidebar section','aria-current="page" href="/index.php?page=users"' in owner.get(BASE+'?page=roles').text)
+ post(owner,'settings-section-save',{'section':'links','return_tab':'links','terms':'/terms','privacy':'/privacy','help':'/help','status':'/status'})
+ check('customer card includes source-style sections',all(x in a.get(BASE+'?page=customer&id='+ids['A']['customer']).text for x in ['class="tl-hero"','data-client-panel="notes"','data-client-panel="acceptances"']))
+ check('original relative legal links save', '/terms' in sql("SELECT value FROM settings WHERE name='policy_links' AND scope_id='platform'"))
+ preview=ROOT.parent/'php-settings-preview';(preview/'assets').mkdir(parents=True,exist_ok=True)
+ for scope,client,pages in [
+   ('platform',owner,['overview','analytics','offices','users','roles','subscriptions','plans','usage','integrations','jobs','audit','backups','announcements','releases']),
+   ('office',a,['overview','customers','policies','renewals','payments','coverage','products','needs','analytics','imports','files','portal','users','roles','requests','mail','integrations','purchases','audit']),
+   ('insured',insured,['overview','policies','files','payments','methods','requests','profile','acceptances'])]:
+  (preview/scope).mkdir(exist_ok=True)
+  for page in pages:(preview/scope/(page+'.html')).write_text(client.get(BASE+'?page='+page).text.replace('href="/index.php','href="/'+scope+'/index.php'))
+  if scope!='insured':
+   for tab in (['general','security','email','registration','billing','links','system'] if scope=='platform' else ['general','payments','email','portal','users','links','system']):
+    (preview/scope/('settings-'+tab+'.html')).write_text(client.get(BASE+'?page=settings&tab='+tab).text.replace('href="/index.php','href="/'+scope+'/index.php'))
+ (preview/'office/customer.html').write_text(a.get(BASE+'?page=customer&id='+ids['A']['customer']).text.replace('href="/index.php','href="/office/index.php'))
+ shutil.copytree(APP/'public/assets',preview/'assets',dirs_exist_ok=True)
+ sink.shutdown();sink.server_close();sink=None
+ backup=run([PHP,str(APP/'bin/console.php'),'backup']).stdout.strip();check('backup archive verifies','Verified' in run([PHP,str(APP/'bin/console.php'),'verify-backup',backup]).stdout)
+ sql("UPDATE customers SET name='CHANGED' WHERE id='"+ids['A']['customer']+"'");run([PHP,str(APP/'bin/console.php'),'maintenance-on']);check('maintenance blocks HTTP',session().get(BASE).status_code==503)
+ status=json.loads(run([PHP,str(APP/'bin/console.php'),'status']).stdout);run([PHP,str(APP/'bin/console.php'),'restore-staging',backup,status['installation_id']]);run([PHP,str(APP/'bin/console.php'),'maintenance-off']);check('staging baseline restore',sql("SELECT name FROM customers WHERE id='"+ids['A']['customer']+"'")=='Συνθετικός πελάτης A');check('restore invalidates existing sessions','Σύνδεση' in a.get(BASE).text)
+ a=login('officea@example.test');post(a,'portal-revoke',{'id':ids['A']['customer']});check('revocation invalidates insured session','Σύνδεση' in insured.get(BASE).text)
+ logweb.flush();errors=(TMP/'web.log').read_text();check('no PHP fatal errors or warnings','PHP Fatal' not in errors and 'PHP Warning' not in errors)
+ report={'status':'passed','checks':checks,'php':run([PHP,'-r','echo PHP_VERSION;']).stdout,'database':sql('SELECT VERSION()'),'scope':('disposable local PHP + MariaDB HTTP integration; private full-source audit CSV replay included; no remote deployment or provider calls' if os.environ.get('TALOS_BLUEBYTE_REAL_EXPORT') else 'disposable local PHP + MariaDB HTTP integration; synthetic fixtures; no remote deployment or provider calls'),'count':len(checks)}
+ (ROOT/'tests/VALIDATION.json').write_text(json.dumps(report,ensure_ascii=False,indent=2));print(json.dumps({'status':'passed','count':len(checks)},indent=2))
+except Exception:
+ print('Test workspace:',TMP,file=sys.stderr)
+ if (TMP/'web.log').exists():print((TMP/'web.log').read_text()[-5000:],file=sys.stderr)
+ raise
+finally:
+ if sink:
+  sink.shutdown();sink.server_close()
+ for child in reversed(children):
+  if child.poll() is None:
+   child.terminate()
+   try:child.wait(timeout=15)
+   except subprocess.TimeoutExpired:child.kill()

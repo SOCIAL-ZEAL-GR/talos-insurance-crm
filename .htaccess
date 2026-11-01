@@ -1,0 +1,2 @@
+# This directory is NOT the web root. Point the domain to ./public.
+Require all denied

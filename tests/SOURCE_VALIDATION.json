@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "source_filename": "BBFiles10042023.bck",
+  "source_bytes": 240828649,
+  "source_sha256": "a7d0b73f8a79645aa5b312db4867ab6678a132d72b9233d485d13aff5aa95c6f",
+  "format": "BlueByte Backup / EC2 variant observed in supplied file",
+  "report_files": 396,
+  "sql_server_backups": 2,
+  "expanded_bytes": 1024389969,
+  "real_zip_round_trip": true,
+  "php_peak_bytes": 8388608,
+  "php_memory_limit": "64M",
+  "restored_sql_server": false,
+  "imported_real_customer_rows": false,
+  "real_google_service_account_tested": false,
+  "source_bytes_in_package": false
+}

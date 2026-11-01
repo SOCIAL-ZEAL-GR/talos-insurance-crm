@@ -1,0 +1,31 @@
+{
+  "status": "native_adapter_local_validation_passed",
+  "php_adapter_checks": 24,
+  "supplied_xml_samples": {
+    "customers": 1,
+    "policies": 6,
+    "applied_to_customer_host": false
+  },
+  "python_unit_cases": 14,
+  "sql_queries": "mapping and relation conversion tested with synthetic cursor; no actual SQL execution",
+  "actual_sql_restore_validated": "User demonstrated successful restore/discovery on host; new native adapter locally replayed from prior audit CSV, not run remotely",
+  "actual_bluebyte_sql_schema_mapping_complete": true,
+  "host_setup": "Docker/SQL setup already completed by user; rc8 retains config and scheduler",
+  "progress": "Native authenticated polling endpoints tested; desktop layout inspected in browser; no real Google download initiated by rc5 tests",
+  "actual_backup_inspection": {
+    "databases": [
+      {
+        "name": "01_01048_papanagnos.bak",
+        "bytes": 989971968
+      },
+      {
+        "name": "alc.bak",
+        "bytes": 5401088
+      }
+    ],
+    "reports": 396,
+    "expanded_bytes": 1024389969,
+    "generated_at": "2024-03-14T13:02:53Z"
+  },
+  "native_validation": "RC9_VALIDATION.json"
+}

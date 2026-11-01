@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<records>
+  <record>
+    <customer_id>DEMO-C1</customer_id><full_name>Συνθετικός πελάτης</full_name><email>demo@example.test</email>
+    <policy_id>DEMO-P1</policy_id><number>DEMO-100</number><branch>Αυτοκίνητο</branch>
+    <starts_on>2026-01-01</starts_on><expires_on>2026-12-31</expires_on><gross_premium>240.00</gross_premium><net_premium>210.00</net_premium>
+  </record>
+</records>

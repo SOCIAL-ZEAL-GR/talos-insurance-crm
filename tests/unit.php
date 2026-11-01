@@ -1,0 +1,94 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . "/../app/bootstrap.php";
+use function Talos\{cents, validDate, addPeriod, can, validateExport, money, amount, e};
+$count = 0;
+function verify(string $label, bool $ok): void
+{
+    global $count;
+    if (!$ok) {
+        throw new RuntimeException($label);
+    }
+    $count++;
+    echo "PASS " . $label . PHP_EOL;
+}
+function rejects(callable $f): bool
+{
+    try {
+        $f();
+        return false;
+    } catch (Throwable) {
+        return true;
+    }
+}
+verify("decimal cents exact", cents("240.10") === 24010 && cents("0,01") === 1);
+verify("unknown is null", cents("", true) === null);
+verify("large insured capital preserves exact cents", cents("123456789012.34") === 12345678901234);
+verify("signed BIGINT maximum accepted exactly", cents("92233720368547758.07") === PHP_INT_MAX);
+verify("overflow by one cent rejected", rejects(fn() => cents("92233720368547758.08")));
+verify("SQL decimal above BIGINT range rejected", rejects(fn() => cents("99999999999999999.99")));
+verify("large amount formatting remains exact", money(PHP_INT_MAX) === "92.233.720.368.547.758,07 €");
+verify("negative formatting remains exact", money(PHP_INT_MIN) === "-92.233.720.368.547.758,08 €");
+verify("extra precision remains rejected", rejects(fn() => cents("1.001")));
+verify("scientific notation remains rejected", rejects(fn() => cents("1e12")));
+
+verify("negative money rejected", rejects(fn() => cents("-1")));
+verify("Greek thousands and two decimals accepted", cents("1.234.567,89") === 123456789);
+verify("malformed grouping rejected", rejects(fn() => cents("1.23,45")));
+verify("Greek money field roundtrips exact maximum", amount(PHP_INT_MAX) === "92.233.720.368.547.758,07" && cents(amount(PHP_INT_MAX)) === PHP_INT_MAX);
+verify(
+    "invalid calendar date rejected",
+    rejects(fn() => validDate("2026-02-30")),
+);
+verify("month-end clamped", addPeriod("2027-01-31", 1) === "2027-02-28");
+verify("leap-year clamped", addPeriod("2028-02-29", 12) === "2029-02-28");
+$u = [
+    "active" => 1,
+    "kind" => "office",
+    "office_id" => "a",
+    "role_office" => "a",
+    "all_access" => 0,
+    "permissions" => '["customers.view"]',
+];
+verify("specific permission allowed", can("customers.view", $u));
+verify("unassigned permission rejected", !can("customers.edit", $u));
+$u["role_office"] = "b";
+verify("cross-office role rejected", !can("customers.view", $u));
+$u["role_office"] = "a";
+$u["active"] = 0;
+verify("inactive user rejected", !can("customers.view", $u));
+verify("HTML escaped", e("<script>") === "&lt;script&gt;");
+$export = [
+    "schema_version" => "talos.export.v1",
+    "source_id" => "test",
+    "generated_at" => gmdate("Y-m-d\TH:i:s\Z"),
+    "customers" => [["external_id" => "C", "full_name" => "Synthetic"]],
+    "policies" => [],
+    "coverages" => [],
+];
+verify(
+    "valid normalized export",
+    validateExport(json_encode($export))["customers"] === 1,
+);
+
+$withPolicy = $export;
+$withPolicy["policies"] = [["external_id"=>"POL-CONTEXT", "customer_external_id"=>"C", "number"=>"N", "expires_on"=>"2027-12-31", "gross_premium"=>"12.345"]];
+$message = "";
+try { validateExport(json_encode($withPolicy)); } catch (DomainException $e) { $message=$e->getMessage(); }
+verify("policy money error includes source ID field and value", str_contains($message,"POL-CONTEXT") && str_contains($message,"gross_premium") && str_contains($message,"12.345"));
+$withPolicy["policies"][0]["gross_premium"]="120.00";
+$withPolicy["coverages"]=[["policy_external_id"=>"POL-CONTEXT", "label"=>"CAPITAL", "sum_insured"=>"12.345"]];
+try { validateExport(json_encode($withPolicy)); } catch (DomainException $e) { $message=$e->getMessage(); }
+verify("coverage money error includes policy and coverage", str_contains($message,"POL-CONTEXT") && str_contains($message,"CAPITAL") && str_contains($message,"sum_insured"));
+$withPolicy["coverages"][0]["sum_insured"]="123456789012.34";
+verify("large coverage validates in canonical export", validateExport(json_encode($withPolicy))["policies"]===1);
+$export["generated_at"] = "2026-02-30T12:00:00Z";
+verify(
+    "normalized-overflow export timestamp rejected",
+    rejects(fn() => validateExport(json_encode($export))),
+);
+
+verify("source historic refunds display Greek currency", Talos\blueByteSourceMoney("-1234.56") === "-1.234,56 €");
+verify("source signed zero displays ordinary zero", Talos\blueByteSourceMoney("-0.00") === "0,00 €");
+verify("unrepresentable money has visible review warning", str_contains(Talos\blueByteMoneyWarnings(["quality"=>["coverage_amount_exceeds_storage"=>2]]),"Ποσά προς έλεγχο"));
+echo "PASS total " . $count . PHP_EOL;
