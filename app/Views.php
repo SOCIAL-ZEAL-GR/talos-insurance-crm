@@ -696,7 +696,7 @@ function customersView(): string
 {
     [$size, $number, $search, $sort, $filter] = listFilter("customers");
     [$cl, $args] = customerClause("c.id");
-    $where = "c.office_id=?" . $cl;
+    $where = "c.office_id=?" . $cl . uiCustomerMissingSql(uiCustomerMissingFilter());
     $params = [officeId(), ...$args];
     if ($search !== "") {
         $where .=
@@ -761,7 +761,7 @@ function customersView(): string
             ["ID", "Πελάτης", "Email", "Τηλέφωνα", "Πόλη", "Συμβόλαια", "Τι λείπει"],
             $data,
         ) .
-        uiPagination('customers', $total, $size, $number, ['q'=>$search,'sort'=>$sort,'size'=>$size]).'</section>';
+        uiPagination('customers', $total, $size, $number, ['q'=>$search,'sort'=>$sort,'size'=>$size,'missing'=>uiCustomerMissingFilter()]).'</section>';
     if (can("customers.export")) {
         $s .=
             "<p>" .

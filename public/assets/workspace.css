@@ -207,3 +207,8 @@
 #talos-panel-preview .forecast-point{r:2.5}
 #talos-panel-preview .forecast-controls label.forecast-mode-choice:not(.tick){display:block;margin:0;padding:0;height:34px;flex:none;line-height:0}
 #talos-panel-preview .forecast-chart svg{color:var(--tl-blue)}
+
+#talos-panel-preview .customer-pagination-right{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap;margin-left:auto}
+#talos-panel-preview .pagination-size .tl-field{display:flex;align-items:center;gap:8px;margin:0;white-space:nowrap;font-size:11px}
+#talos-panel-preview .pagination-size .tl-field select{width:auto;min-width:65px;min-height:32px;padding:5px 8px;margin:0;font-size:11px}
+#talos-panel-preview .customer-pagination .pagination-controls{margin:0}

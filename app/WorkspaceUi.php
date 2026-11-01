@@ -17,6 +17,32 @@ function uiCustomerCodeOrderSql(): string
         "CASE WHEN ".$numeric." THEN ".$digits." ELSE ".$code." END ASC,".$code." ASC,c.id ASC";
 }
 
+function uiCustomerMissingOptions(): array
+{
+    return [''=>'Όλοι οι πελάτες','any'=>'Με ελλείψεις','email'=>'Χωρίς email','phone'=>'Χωρίς τηλέφωνο','contact'=>'Χωρίς email και τηλέφωνο','consent'=>'Χωρίς αποδοχή επικοινωνίας','policies'=>'Χωρίς συμβόλαια'];
+}
+function uiCustomerMissingFilter(): string
+{
+    $key=is_string($_GET['missing']??null)?$_GET['missing']:'';
+    return isset(uiCustomerMissingOptions()[$key])?$key:'';
+}
+function uiCustomerMissingSql(string $key): string
+{
+    $email="TRIM(COALESCE(c.email,''))=''";
+    $phone="TRIM(COALESCE(c.mobile,''))='' AND TRIM(COALESCE(c.phone,''))=''";
+    $consent='COALESCE(c.communication_consent,0)=0';
+    $policies='NOT EXISTS (SELECT 1 FROM policies mp WHERE mp.customer_id=c.id AND mp.office_id=c.office_id)';
+    return match($key){
+        'email'=>' AND ('.$email.')',
+        'phone'=>' AND ('.$phone.')',
+        'contact'=>' AND ('.$email.' AND '.$phone.')',
+        'consent'=>' AND ('.$consent.')',
+        'policies'=>' AND ('.$policies.')',
+        'any'=>' AND ('.$email.' OR ('.$phone.') OR '.$consent.' OR '.$policies.')',
+        default=>'',
+    };
+}
+
 /** Shared list controls. GET state stays in the URL and every query remains tenant-scoped. */
 function uiSortOptions(string $page): array
 {
@@ -39,9 +65,9 @@ function uiListFilter(string $page): array
     if ($page!=='customers' && in_array($_GET['period']??'', ['current','future','past','due'],true)) {
         $extra='<input type="hidden" name="period" value="'.e($_GET['period']).'">';
     }
-    $form='<form method="get" class="filters tl-toolbar workspace-filters" data-auto-filter'.($page==='customers'?' data-live-search':'').'><input type="hidden" name="page" value="'.e($page).'">'.$extra.
+    $form='<form method="get" class="filters tl-toolbar workspace-filters"'.($page==='customers'?' id="customer-list-filter"':'').' data-auto-filter'.($page==='customers'?' data-live-search':'').'><input type="hidden" name="page" value="'.e($page).'">'.$extra.
         field('q','Αναζήτηση',$search).select('sort','Ταξινόμηση',$options,$sort).
-        select('size','Ανά σελίδα',[10=>10,20=>20,50=>50,100=>100],$size).
+        ($page==='customers'?select('missing','Τι λείπει',uiCustomerMissingOptions(),uiCustomerMissingFilter()):select('size','Ανά σελίδα',[10=>10,20=>20,50=>50,100=>100],$size)).
         '<button>Αναζήτηση</button><a class="tl-button filter-reset" href="'.e(url($page)).'">Καθαρισμός</a></form>';
     if($page==='customers') $form.='<p id="customer-search-status" class="live-search-status" role="status" aria-live="polite">Η λίστα ενημερώνεται καθώς γράφεις.</p>';
     return [$size,$number,$search,$sort,$form];
@@ -60,12 +86,13 @@ function uiPagination(string $page,int $total,int $size,int $number,array $state
     $link=function(string $label,int $target,bool $enabled,string $aria='')use($page,$state):string {
         return $enabled?'<a class="tl-button" href="'.e(url($page,$state+['p'=>$target])).'"'.($aria?' aria-label="'.e($aria).'"':'').'>'.e($label).'</a>':'<span class="tl-button" aria-disabled="true">'.e($label).'</span>';
     };
-    $out='<nav class="workspace-pagination" aria-label="Σελιδοποίηση"><span role="status">'.e($from.'–'.$to.' από '.$total.' εγγραφές').'</span><div class="pagination-controls">'.
+    $sizeControl=$page==='customers'?'<div class="pagination-size">'.str_replace('<select name="size"','<select form="customer-list-filter" name="size"',select('size','Ανά σελίδα',[10=>10,20=>20,50=>50,100=>100],$size)).'<noscript><button type="submit" form="customer-list-filter">Εφαρμογή</button></noscript></div>':'';
+    $out='<nav class="workspace-pagination'.($page==='customers'?' customer-pagination':'').'" aria-label="Σελιδοποίηση"><span role="status">'.e($from.'–'.$to.' από '.$total.' εγγραφές').'</span>'.($page==='customers'?'<div class="customer-pagination-right">'.$sizeControl:'').'<div class="pagination-controls">'.
         $link('Πρώτη',1,$number>1).$link('‹',$number-1,$number>1,'Προηγούμενη σελίδα');
     for($n=max(1,$number-2);$n<=min($pages,$number+2);$n++) {
         $out.=$n===$number?'<span class="tl-button current-page" aria-current="page">'.$n.'</span>':$link((string)$n,$n,true,'Σελίδα '.$n);
     }
-    $out.=$link('›',$number+1,$number<$pages,'Επόμενη σελίδα').$link('Τελευταία',$pages,$number<$pages).'</div><span>Σελίδα '.$number.' από '.$pages.'</span></nav>';
+    $out.=$link('›',$number+1,$number<$pages,'Επόμενη σελίδα').$link('Τελευταία',$pages,$number<$pages).'</div><span>Σελίδα '.$number.' από '.$pages.'</span>'.($page==='customers'?'</div>':'').'</nav>';
     return $out;
 }
 function uiPeriodTabs(string $page): string

@@ -45,6 +45,8 @@
   input.addEventListener('compositionend',()=>{composing=false;search();});
   input.addEventListener('input',()=>{if(!composing)search();});
   form.addEventListener('change',event=>{if(event.target.matches('select'))search(true);});
+  // The size control lives below the results and remains associated with this form.
+  document.addEventListener('change',event=>{if(event.target.matches('select[name="size"][form="customer-list-filter"]'))search(true);});
   form.addEventListener('submit',event=>{if(form.dataset.liveFallback==='1')return;event.preventDefault();search(true);});
   window.addEventListener('pagehide',()=>driver.dispose());
 })(typeof window!=='undefined'?window:globalThis);
