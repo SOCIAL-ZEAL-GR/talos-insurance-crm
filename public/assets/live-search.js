@@ -1,0 +1,50 @@
+'use strict';
+(function (scope) {
+  // Abort eagerly while typing, and discard late responses even if abort is ignored.
+  function createDriver({request,onResult,onError,onBusy,schedule=setTimeout,cancel=clearTimeout,abort=()=>new AbortController(),delay=300}) {
+    let timer=null,controller=null,generation=0;
+    function invalidate(){generation++;if(timer!==null)cancel(timer);timer=null;controller?.abort();controller=null;}
+    async function execute(url,current){
+      if(current!==generation)return;
+      controller=abort();
+      try {const result=await request(url,controller.signal);if(current===generation)onResult(result,url);}
+      catch(error){if(current===generation&&error.name!=='AbortError')onError(error);}
+      finally{if(current===generation){controller=null;onBusy(false);}}
+    }
+    return {update(url,immediate=false){invalidate();onBusy(true);const current=generation;if(immediate)execute(url,current);else timer=schedule(()=>{timer=null;execute(url,current);},delay);},dispose(){invalidate();onBusy(false);}};
+  }
+  scope.TalosLiveSearch={createDriver};
+  if(typeof module!=='undefined'&&module.exports)module.exports={createDriver};
+  if(typeof document==='undefined')return;
+  const form=document.querySelector('form[data-live-search]');
+  if(!form)return;
+  const input=form.querySelector('[name="q"]'),status=document.querySelector('#customer-search-status');
+  let composing=false;
+  const target=()=>document.querySelector('#customer-results');
+  const makeUrl=()=>{const url=new URL(form.action||location.href,location.href);url.search=new URLSearchParams(new FormData(form)).toString();url.searchParams.delete('p');return url;};
+  const driver=createDriver({
+    request:async(url,signal)=>{
+      const response=await fetch(url,{signal,credentials:'same-origin',cache:'no-store',headers:{Accept:'text/html'}});
+      if(!response.ok)throw new Error('Search unavailable');
+      const html=new DOMParser().parseFromString(await response.text(),'text/html');
+      const region=html.querySelector('#customer-results');
+      if(!region)throw new Error('Search results unavailable');
+      return {region,summary:region.querySelector('.workspace-pagination [role="status"]')?.textContent||'Η λίστα ενημερώθηκε.'};
+    },
+    onResult:({region,summary},url)=>{
+      target().replaceWith(document.importNode(region,true));
+      scope.TalosColumns?.init(target());
+      history.replaceState(null,'',url);
+      status.textContent=summary;delete form.dataset.liveFallback;
+    },
+    onError:()=>{form.dataset.liveFallback='1';status.textContent='Η λίστα δεν ενημερώθηκε. Πάτησε Enter ή «Αναζήτηση» για κανονική αναζήτηση.';},
+    onBusy:busy=>{target()?.setAttribute('aria-busy',String(busy));if(busy)status.textContent='Αναζήτηση…';}
+  });
+  const search=(immediate=false)=>{delete form.dataset.liveFallback;driver.update(makeUrl(),immediate);};
+  input.addEventListener('compositionstart',()=>{composing=true;driver.dispose();});
+  input.addEventListener('compositionend',()=>{composing=false;search();});
+  input.addEventListener('input',()=>{if(!composing)search();});
+  form.addEventListener('change',event=>{if(event.target.matches('select'))search(true);});
+  form.addEventListener('submit',event=>{if(form.dataset.liveFallback==='1')return;event.preventDefault();search(true);});
+  window.addEventListener('pagehide',()=>driver.dispose());
+})(typeof window!=='undefined'?window:globalThis);

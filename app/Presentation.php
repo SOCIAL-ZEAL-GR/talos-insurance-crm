@@ -396,7 +396,7 @@ function renderWorkspace(string $page, string $key, string $body): void
         e(VERSION) .
         '"></script><script defer src="' .
         $base .
-        "/assets/import-progress.js?v=" .
+        "/assets/live-search.js?v=" . e(VERSION) . '"></script><script defer src="' . $base . "/assets/import-progress.js?v=" .
         e(VERSION) .
         '"></script><script defer src="' .
         $base .

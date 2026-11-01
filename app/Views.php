@@ -700,8 +700,8 @@ function customersView(): string
     $params = [officeId(), ...$args];
     if ($search !== "") {
         $where .=
-            " AND (c.name LIKE ? OR c.email LIKE ? OR c.mobile LIKE ? OR c.phone LIKE ? OR c.city LIKE ?)";
-        $params = [...$params, ...array_fill(0, 5, "%" . $search . "%")];
+            " AND (c.name LIKE ? OR c.email LIKE ? OR c.mobile LIKE ? OR c.phone LIKE ? OR c.city LIKE ? OR c.external_id LIKE ? OR c.id LIKE ?)";
+        $params = [...$params, ...array_fill(0, 7, "%" . $search . "%")];
     }
     $total = (int) q(
         "SELECT COUNT(*) FROM customers c WHERE " . $where,
@@ -732,8 +732,12 @@ function customersView(): string
         as $c
     ) {
         $data[] = [
+            '<span class="customer-list-id" title="'.e($c['external_id']?'ID πηγής':'Εσωτερικό ID TALOS').'">'.e($c['external_id']?:$c['id']).'</span>',
             linkTo($c["name"], "customer", ["id" => $c["id"]]),
-            e($c["email"]) . "<br>" . e($c["mobile"] ?: $c["phone"]),
+            $c['email']?e($c['email']):'<span class="muted">—</span>',
+            ($c['mobile']?'<span class="customer-phone">Κιν.: '.e($c['mobile']).'</span>':'').
+                ($c['phone']&&$c['phone']!==$c['mobile']?'<span class="customer-phone">Σταθ.: '.e($c['phone']).'</span>':'').
+                (!$c['mobile']&&!$c['phone']?'<span class="muted">—</span>':''),
             e($c["city"]),
             (int) $c["policy_count"],
             e(
@@ -752,11 +756,12 @@ function customersView(): string
     }
     $s =
         $filter .
+        '<section id="customer-results" aria-label="Αποτελέσματα πελατών" aria-busy="false">'.
         table(
-            ["Πελάτης", "Επικοινωνία", "Πόλη", "Συμβόλαια", "Τι λείπει"],
+            ["ID", "Πελάτης", "Email", "Τηλέφωνα", "Πόλη", "Συμβόλαια", "Τι λείπει"],
             $data,
         ) .
-        uiPagination('customers', $total, $size, $number, ['q'=>$search,'sort'=>$sort,'size'=>$size]);
+        uiPagination('customers', $total, $size, $number, ['q'=>$search,'sort'=>$sort,'size'=>$size]).'</section>';
     if (can("customers.export")) {
         $s .=
             "<p>" .

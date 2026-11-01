@@ -24,10 +24,11 @@ function uiListFilter(string $page): array
     if ($page!=='customers' && in_array($_GET['period']??'', ['current','future','past','due'],true)) {
         $extra='<input type="hidden" name="period" value="'.e($_GET['period']).'">';
     }
-    $form='<form method="get" class="filters tl-toolbar workspace-filters" data-auto-filter><input type="hidden" name="page" value="'.e($page).'">'.$extra.
+    $form='<form method="get" class="filters tl-toolbar workspace-filters" data-auto-filter'.($page==='customers'?' data-live-search':'').'><input type="hidden" name="page" value="'.e($page).'">'.$extra.
         field('q','Αναζήτηση',$search).select('sort','Ταξινόμηση',$options,$sort).
         select('size','Ανά σελίδα',[10=>10,20=>20,50=>50,100=>100],$size).
         '<button>Αναζήτηση</button><a class="tl-button filter-reset" href="'.e(url($page)).'">Καθαρισμός</a></form>';
+    if($page==='customers') $form.='<p id="customer-search-status" class="live-search-status" role="status" aria-live="polite">Η λίστα ενημερώνεται καθώς γράφεις.</p>';
     return [$size,$number,$search,$sort,$form];
 }
 function uiPageNumber(int $total,int $size,int $requested): int

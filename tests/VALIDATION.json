@@ -272,6 +272,10 @@
     "out-of-range page clamps to final page",
     "phone search uses real customer phone field",
     "list GET selects have automatic-apply hook",
+    "customer list exposes partial results and live-search asset",
+    "customer list separates ID email and phone columns",
+    "customer internal ID can be searched",
+    "customer source ID can be searched",
     "policy date filters and date sorts are available",
     "policy opens read-only summary by default",
     "limited reader cannot open editing section",
@@ -287,5 +291,5 @@
   "php": "8.3.6",
   "database": "10.11.14-MariaDB-0ubuntu0.24.04.1",
   "scope": "disposable local PHP + MariaDB HTTP integration; synthetic fixtures; no remote deployment or provider calls",
-  "count": 282
+  "count": 286
 }
