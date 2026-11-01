@@ -79,11 +79,14 @@ try {
     $maps=[];$columns=[];$sourceOffice=$data['source_office']??'';
     foreach($tables as $table=>$rows) {
         if(!is_array($rows)||count($rows)!==($data['counts'][$table]??-1))throw new RuntimeException('Invalid portfolio row count.');
-        $columns[$table]=array_column(records($db,'SHOW COLUMNS FROM `'.$table.'`'),'Field');
+        $schema=records($db,'SHOW COLUMNS FROM `'.$table.'`');
+        $columns[$table]=array_column($schema,'Field');
+        $nullability=array_column($schema,'Null','Field');
         foreach($rows as $row) {
             $id=$row['id']??'';
             if(!preg_match('/^[a-f0-9]{32}$/D',$id)||isset($maps[$table][$id]))throw new RuntimeException('Invalid or duplicate record ID.');
             if(array_diff(array_keys($row),$columns[$table]))throw new RuntimeException('Source/target schema mismatch for '.$table.'.');
+            foreach($row as $field=>$value)if($value===null&&($nullability[$field]??'NO')!=='YES')throw new RuntimeException('Target schema rejects unknown '.$table.'.'.$field.'. Apply staging schema migrations before transfer. No rows were imported.');
             if($table!=='coverages'&&($row['office_id']??null)!==$sourceOffice)throw new RuntimeException('Foreign-office row detected.');
             $maps[$table][$id]=bin2hex(random_bytes(16));
         }

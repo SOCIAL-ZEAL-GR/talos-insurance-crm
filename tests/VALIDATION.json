@@ -12,11 +12,13 @@
     "portfolio export leaves source and configuration unchanged",
     "portfolio export isolates the selected office",
     "portfolio excludes accounts SMTP and credentials",
+    "portfolio preview catches required-premium schema before applying",
     "portfolio preview never writes",
     "portfolio copy applies into the requested staging office",
     "portfolio preserves all periods including expired policies",
     "portfolio remaps customer and policy foreign keys",
     "portfolio preserves exact amounts and coverage relations",
+    "portfolio preserves unknown premiums as NULL rather than zero",
     "portfolio leaves target admin settings and configuration intact",
     "portfolio refuses a populated target without partial writes",
     "portfolio rejects the source installation as target",
@@ -285,5 +287,5 @@
   "php": "8.3.6",
   "database": "10.11.14-MariaDB-0ubuntu0.24.04.1",
   "scope": "disposable local PHP + MariaDB HTTP integration; synthetic fixtures; no remote deployment or provider calls",
-  "count": 280
+  "count": 282
 }
