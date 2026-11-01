@@ -1,13 +1,13 @@
 {
   "product": "TALOS PHP SQL",
-  "version": "1.1.0-preview.6",
+  "version": "1.1.0-preview.7",
   "based_on": "1.0.0-rc9",
   "release_status": "ui_preview_candidate",
   "backend": "PHP PDO MySQL",
   "runtime_node_required": false,
   "schema_change": false,
   "contains_real_customer_data": false,
-  "validation_file": "tests/FORECAST_VALIDATION.json",
+  "validation_file": "tests/FORECAST7_VALIDATION.json",
   "deployment_status": "Not deployed to live PHP hosting",
   "assistant": "Local navigation guide; no AI/document analysis provider connected",
   "changes": [
@@ -30,7 +30,8 @@
     "Idle help resumes while a search field retains focus",
     "Recurring help offers with two-minute cooldown",
     "Independent timed double-blink on existing 3D mascot",
-    "Daily renewal premium chart with selectable 10d/15d/20d/1m/3m/6m/YTD/custom horizon"
+    "Daily renewal premium chart with selectable 10d/15d/20d/1m/3m/6m/YTD/custom horizon",
+    "Greek date labels, aligned forecast controls and selectable daily line or bar chart"
   ],
   "distribution": "Full clean installer for isolated staging; not a production upgrade",
   "installation_instructions": "START_HERE.el.txt",

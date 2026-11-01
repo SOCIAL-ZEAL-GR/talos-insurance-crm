@@ -103,4 +103,12 @@ verify('forecast custom rejects reversed dates', Talos\forecastRange(['horizon'=
 verify('forecast custom rejects impossible date', Talos\forecastRange(['horizon'=>'custom','from'=>'2026-02-30','to'=>'2026-12-01'],'2026-11-01')['error']!=='');
 verify('forecast custom permits one day', Talos\forecastRange(['horizon'=>'custom','from'=>'2026-11-01','to'=>'2026-11-01'],'2026-11-01')['error']==='');
 
+$chartDays=[['day'=>'2026-11-01','cents'=>0,'records'=>0,'unknown'=>0],['day'=>'2026-11-02','cents'=>24000,'records'=>1,'unknown'=>0]];
+verify('line chart renders daily points and connected line', substr_count(Talos\uiForecastChart($chartDays,'line'),'class="forecast-point"')===2 && str_contains(Talos\uiForecastChart($chartDays,'line'),'class="forecast-line"'));
+verify('bars remain the default chart', substr_count(Talos\uiForecastChart($chartDays),'class="forecast-bar"')===2);
+$gapDays=[$chartDays[0],['day'=>'2026-11-02','cents'=>0,'records'=>1,'unknown'=>1],['day'=>'2026-11-03','cents'=>100,'records'=>1,'unknown'=>0]];
+verify('unknown daily amount breaks line instead of inventing zero', substr_count(Talos\uiForecastChart($gapDays,'line'),'class="forecast-line"')===2 && substr_count(Talos\uiForecastChart($gapDays,'line'),'class="forecast-point"')===2);
+verify('empty chart is safe', Talos\uiForecastChart([],'line')==='');
+verify('Greek period labels', Talos\forecastRange([],'2026-11-01')['options']['10d']==='10 μέρες' && Talos\forecastRange([],'2026-11-01')['options']['3m']==='3 μήνες');
+
 echo "PASS total " . $count . PHP_EOL;

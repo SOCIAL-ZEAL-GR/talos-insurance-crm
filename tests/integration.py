@@ -70,6 +70,10 @@ try:
  forecast15=a.get(BASE+'?page=overview&horizon=15d').text
  check('forecast dropdown exposes requested periods',all('value="'+k+'"' in forecast15 for k in ['10d','15d','20d','1m','3m','6m','ytd','custom']))
  check('forecast totals change with the date range','data-forecast-total="0"' in forecast10 and 'data-forecast-total="24000"' in forecast15)
+ line15=a.get(BASE+'?page=overview&horizon=15d&chart=line').text
+ check('line selector preserves range and daily amount', 'data-forecast-total="24000"' in line15 and len(re.findall('class="forecast-point"',line15))==15 and 'class="forecast-line"' in line15)
+ check('Greek range and chart labels are available',all(label in line15 for label in ['10 μέρες','15 μέρες','20 μέρες','1 μήνας','3 μήνες','6 μήνες','Year to date','Προσαρμοσμένο','Μπάρες','Γραμμή']))
+ check('invalid chart option falls back to bars', 'class="forecast-bar"' in a.get(BASE+'?page=overview&horizon=15d&chart=invalid').text)
  check('forecast fills days without renewals',len(re.findall('class="forecast-bar"',forecast10))==10 and len(re.findall('class="forecast-bar"',forecast15))==15)
  custom_bad=a.get(BASE+'?page=overview&horizon=custom&from=2026-12-01&to=2026-01-01').text
  check('forecast invalid custom dates show actionable error','role="alert"' in custom_bad and 'class="forecast-bar"' not in custom_bad)

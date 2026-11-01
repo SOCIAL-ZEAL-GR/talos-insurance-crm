@@ -183,3 +183,11 @@
  #talos-panel-preview .sidebar-mobile-close{display:inline-flex;position:absolute;right:12px;top:10px;font-size:24px;padding:0 10px;background:transparent;color:var(--tl-ink)}
  #talos-panel-preview .sidebar-backdrop:not([hidden]){display:block;position:fixed;inset:0;width:100%;height:100%;z-index:100;background:#11182770;border:0;border-radius:0}
 }
+
+/* Forecast controls share one baseline; narrow screens wrap as complete controls. */
+#talos-panel-preview .forecast-controls .tl-field{display:flex;flex-direction:column;gap:6px;margin:0;flex:0 1 auto}
+#talos-panel-preview .forecast-controls .tl-field input,#talos-panel-preview .forecast-controls .tl-field select{height:42px;min-height:42px;box-sizing:border-box;margin:0;padding:8px 10px}
+#talos-panel-preview .forecast-controls .tl-button{height:42px;min-height:42px;box-sizing:border-box;margin:0;align-self:flex-end;white-space:nowrap}
+#talos-panel-preview .forecast-line{fill:none;stroke:var(--tl-blue);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#talos-panel-preview .forecast-point{fill:var(--tl-blue);stroke:var(--tl-surface);stroke-width:1}
+#talos-panel-preview .forecast-point:hover{r:5;fill:var(--tl-ink)}
