@@ -894,6 +894,7 @@ function policyTable(array $rs): string
     );
     if(in_array($_GET['page']??'',['policies','renewals','coverage'],true)){
         $html=str_replace('<th>Κλάδος</th>',uiPolicySortableHeader('Κλάδος','branch','branch_desc'),$html);
+        $html=str_replace('<th>Πελάτης</th>',uiPolicySortableHeader('Πελάτης','name','name_desc'),$html);
         $html=str_replace('<th>Λήξη</th>',uiPolicySortableHeader('Λήξη','expiry','expiry_desc'),$html);
     }
     return $html;
@@ -967,9 +968,9 @@ function policiesView(string $page, bool $compact = false): string
     $s = ($page === "renewals" ? "" : uiPeriodTabs($page)) . $filter . $iconReview . ($page==='policies'?'<section id="policy-results" aria-label="Αποτελέσματα συμβολαίων" aria-busy="false">'.uiPolicyListTools():'') . $s;
     $s .= uiPagination($page, $total, $size, $number, [
         'q'=>$search,'sort'=>$sort,'size'=>$size,'branch'=>$_GET['branch']??'',
-        'insurer'=>$_GET['insurer']??'','period'=>$_GET['period']??'','missing'=>$_GET['missing']??'','show_past'=>uiPolicyShowPast()?'1':'',
+        'insurer'=>$_GET['insurer']??'','period'=>$_GET['period']??'','missing'=>$_GET['missing']??'',...uiPolicyVisibilityState(),
     ]);
-    if($page==='policies')$s.=uiPolicyExportMenu($total,$size,$number,['q'=>$search,'sort'=>$sort,'size'=>$size,'branch'=>$_GET['branch']??'','insurer'=>$_GET['insurer']??'','period'=>$_GET['period']??'','missing'=>$_GET['missing']??'','show_past'=>uiPolicyShowPast()?'1':'']).'</section>';
+    if($page==='policies')$s.=uiPolicyExportMenu($total,$size,$number,['q'=>$search,'sort'=>$sort,'size'=>$size,'branch'=>$_GET['branch']??'','insurer'=>$_GET['insurer']??'','period'=>$_GET['period']??'','missing'=>$_GET['missing']??'',...uiPolicyVisibilityState()]).'</section>';
     if ($page === "coverage") {
         $s =
             '<div class="tl-metrics">' .

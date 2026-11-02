@@ -149,4 +149,10 @@ verify('new requested branch symbols mapped', Talos\uiPolicyBranchKind('Φωτο
 verify('dropdown and list use identical branch markup', str_contains(Talos\uiPolicyBranchSelect([''=>'Όλοι','Πυρός'=>'Πυρός'],'Πυρός'),Talos\uiPolicyBranch('Πυρός')));
 verify('insurer option aliases collapse without grouping other suffixes', count(Talos\uiPolicyInsurerChoices(['*ERGO','ERGO','ERGO BU']))===3);
 
+verify('default hidden periods retain prior-year baseline only', Talos\uiPolicyHiddenPeriods([])===['before'=>true,'ytd'=>false,'month'=>false,'quarter'=>false]);
+verify('hidden periods are independently selectable', Talos\uiPolicyHiddenPeriods(['hide_before'=>'1','hide_month'=>'1'])===['before'=>true,'ytd'=>false,'month'=>true,'quarter'=>false]);
+verify('hidden periods use current year and rolling calendar intervals', Talos\uiPolicyHiddenRanges('2026-11-02')===['ytd'=>['2026-01-01','2026-11-02'],'month'=>['2026-10-02','2026-11-02'],'quarter'=>['2026-08-02','2026-11-02']]);
+verify('hidden month interval clamps month end', Talos\uiPolicyHiddenRanges('2026-03-31')['month']===['2026-02-28','2026-03-31']);
+verify('roadside assistance has a tow truck and boat has modern hull', Talos\uiPolicyBranchKind('Οδική βοήθεια')==='tow-truck' && Talos\uiPolicyBranchKind('Σκάφος')==='motorboat');
+
 echo "PASS total " . $count . PHP_EOL;

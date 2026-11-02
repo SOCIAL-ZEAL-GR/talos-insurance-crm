@@ -167,13 +167,15 @@ function uiPagination(string $page,int $total,int $size,int $number,array $state
 function uiPeriodTabs(string $page): string
 {
     $state=[];
-    foreach(['q','sort','size','branch','insurer','missing','show_past'] as $key) {
+    foreach(['q','sort','size','branch','insurer','missing','show_past','hide_before','hide_ytd','hide_month','hide_quarter'] as $key) {
         if(isset($_GET[$key]) && is_scalar($_GET[$key])) $state[$key]=(string)$_GET[$key];
     }
     $selected=(string)($_GET['period']??'');
     $s='<nav class="tl-tabs period-tabs" aria-label="Περίοδος συμβολαίων">';
     foreach([''=>'Όλες οι περίοδοι','current'=>'Εντός περιόδου','due'=>'Λήγουν σε 30 ημέρες','future'=>'Μελλοντικές','past'=>'Παλαιότερες περίοδοι'] as $key=>$label) {
-        $s.='<a class="tl-tab" href="'.e(url($page,$state+['period'=>$key])).'"'.($selected===$key?' aria-current="page"':'').'>'.e($label).'</a>';
+        $tabState=$state;
+        if($page==='policies'&&$key==='past'){$tabState['hide_before']='0';$tabState['show_past']='1';}
+        $s.='<a class="tl-tab" href="'.e(url($page,$tabState+['period'=>$key])).'"'.($selected===$key?' aria-current="page"':'').'>'.e($label).'</a>';
     }
     return $s.'</nav>';
 }

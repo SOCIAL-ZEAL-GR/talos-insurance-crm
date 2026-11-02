@@ -22,7 +22,7 @@
   let composing=false;
   const regionId=form.dataset.results||'customer-results';
   const target=()=>document.getElementById(regionId);
-  const makeUrl=()=>{const url=new URL(form.action||location.href,location.href);url.search=new URLSearchParams(new FormData(form)).toString();url.searchParams.delete('p');return url;};
+  const makeUrl=()=>{const url=new URL(form.action||location.href,location.href);url.search=new URLSearchParams(new FormData(form)).toString();url.searchParams.delete('p');for(const key of ['hide_before','hide_ytd','hide_month','hide_quarter']){const values=url.searchParams.getAll(key);if(values.length>1)url.searchParams.set(key,values.at(-1));}return url;};
   const driver=createDriver({
     request:async(url,signal)=>{
       const response=await fetch(url,{signal,credentials:'same-origin',cache:'no-store',headers:{Accept:'text/html'}});
@@ -33,7 +33,11 @@
       return {region,tabs:html.querySelector('.period-tabs'),summary:region.querySelector('.workspace-pagination [role="status"]')?.textContent||'Η λίστα ενημερώθηκε.'};
     },
     onResult:({region,tabs,summary},url)=>{
+      const periodsOpen=target()?.querySelector('.policy-hide-menu')?.open;
+      const focusName=document.activeElement?.name?.startsWith('hide_')?document.activeElement.name:null;
       target().replaceWith(document.importNode(region,true));
+      if(periodsOpen)target().querySelector('.policy-hide-menu').open=true;
+      if(focusName)target().querySelector('input[type=checkbox][name="'+focusName+'"]')?.focus();
       scope.TalosColumns?.init(target());
       scope.lucide?.createIcons?.();
       if(tabs&&regionId==='policy-results')document.querySelector('.period-tabs')?.replaceWith(document.importNode(tabs,true));
@@ -51,9 +55,9 @@
   // The size control lives below the results and remains associated with this form.
   document.addEventListener('change',event=>{
     if(event.target.form!==form||form.contains(event.target))return;
-    if(event.target.matches('input[name="show_past"][type="checkbox"]')){
+    if(event.target.matches('.policy-hide-menu input[type=checkbox]')){
       const period=form.querySelector('[name="period"]');
-      if(!event.target.checked&&period?.value==='past')period.value='';
+      if(event.target.name==='hide_before'&&event.target.checked&&period?.value==='past')period.value='';
       search(true);
     }else if(event.target.matches('select[name="size"][form]'))search(true);
   });

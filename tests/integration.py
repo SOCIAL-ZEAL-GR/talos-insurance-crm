@@ -500,7 +500,7 @@ try:
  check('policy historical filter remains compatible with CSV',len(policy_csv('scope=filtered&q=ICON-&show_past=1&period=past'))==12)
  hidden_historic=a.get(BASE+'?page=policies&q=ICON-').text
  check('expired policies are hidden by default without deletion','Δεν υπάρχουν εγγραφές' in hidden_historic and int(sql("SELECT COUNT(*) FROM policies WHERE number LIKE 'ICON-%'"))==12)
- check('history toggle defaults unchecked and lives beside columns tools','class="policy-list-tools"' in hidden_historic and 'form="policy-list-filter" checked' not in hidden_historic)
+ check('history submenu keeps prior-year hiding checked by default','class="policy-list-tools"' in hidden_historic and 'class="policy-hide-menu"' in hidden_historic and 'name="hide_before" value="1" form="policy-list-filter" checked' in hidden_historic)
  check('explicit history toggle includes old policy results','11–12 από 12 εγγραφές' in old_policy)
  check('past period remains explicit historical access','1–12 από 12 εγγραφές' in a.get(BASE+'?page=policies&q=ICON-&period=past').text)
  check('filtered CSV respects hidden expired policies',policy_csv('scope=filtered&q=ICON-')==[])
@@ -527,7 +527,7 @@ try:
   sql("UPDATE policies SET expires_on='"+yesterday+"' WHERE id='"+unknown_policy+"'")
   recent_expired=a.get(BASE+'?page=policies&q=ICON-00').text
   check('yesterday expiry remains visible for renewal','Unknown premium custom title' in recent_expired and 'Δεν υπάρχουν εγγραφές' not in recent_expired)
-  check('historical checkbox states year boundary',TODAY[:4]+'-01-01' in recent_expired)
+  check('historical submenu states year boundary','Πριν το '+TODAY[:4] in recent_expired)
  sql("UPDATE policies SET insurer='SOURCE-TEST' WHERE office_id='"+ids['A']['office']+"' AND number='ICON-01'")
  canonical_html=a.get(BASE+'?page=policies&q=ICON-&show_past=1').text
  check('starred and plain insurer names share one filter option',canonical_html.count('<option value="SOURCE-TEST"')==1 and '<option value="*SOURCE-TEST"' not in canonical_html)
@@ -536,8 +536,21 @@ try:
  title_html=a.get(BASE+'?page=policies&q=TEST-A').text
  check('combined list title retains category and policy number','Αυτοκίνητο · TEST-A' in title_html)
  sort_icon_html=a.get(BASE+'?page=policies&q=ICON-&show_past=1&sort=branch').text
- check('sorting header has one alternating line-and-arrow icon',sort_icon_html.count('class="policy-sort-icon"')==1 and 'data-direction="ascending"' in sort_icon_html and 'class="policy-sort-arrows"' not in sort_icon_html)
+ check('sorting header has one alternating line-and-arrow icon',sort_icon_html.count('class="policy-sort-icon"')==3 and 'data-direction="ascending"' in sort_icon_html and 'class="policy-sort-arrows"' not in sort_icon_html)
 
+ hidden_menu=a.get(BASE+'?page=policies').text
+ check('hidden submenu exposes year-to-date month and quarter choices',all(label in hidden_menu for label in ['Απόκρυψη περιόδων','Πριν το '+TODAY[:4],TODAY[:4]+' έως σήμερα','Τελευταίος μήνας','Τελευταίο τρίμηνο']))
+ if yesterday[:4]==TODAY[:4]:
+  check('hide current-year past expiries excludes yesterday but baseline stays unchanged',policy_csv('scope=filtered&q=ICON-00&hide_before=1&hide_ytd=1')==[] and len(policy_csv('scope=filtered&q=ICON-00&hide_before=1'))==1)
+  check('hide last month excludes recent expiry',policy_csv('scope=filtered&q=ICON-00&hide_before=1&hide_month=1')==[])
+  check('hide last quarter excludes recent expiry',policy_csv('scope=filtered&q=ICON-00&hide_before=1&hide_quarter=1')==[])
+ check('show earlier years independent from newer hidden ranges',len(policy_csv('scope=filtered&q=ICON-&hide_before=0&hide_month=1'))>=11)
+ check('hide-period state survives pagination and export links','hide_quarter=1' in a.get(BASE+'?page=policies&show_past=1&hide_quarter=1&size=10').text)
+ customer_sort_html=a.get(BASE+'?page=policies&sort=name_desc').text
+ check('customer heading has toggle sort with direction','data-column-label="Πελάτης" aria-sort="descending"' in customer_sort_html and 'Πελάτης · Αύξουσα ταξινόμηση' in customer_sort_html)
+ customer_sorted=policy_csv('scope=filtered&show_past=1&sort=name_desc')
+ expected_customers=sql("SELECT p.number FROM policies p JOIN customers c ON c.id=p.customer_id WHERE p.office_id='"+ids['A']['office']+"' ORDER BY c.name DESC,p.expires_on ASC,p.id ASC").splitlines()
+ check('customer header sort applies to whole accessible policy result',[r['Αριθμός συμβολαίου'] for r in customer_sorted]==expected_customers)
  check('policy date filters and date sorts are available',all(x in a.get(BASE+'?page=policies').text for x in ['period=current','period=past','value="expiry"','value="expiry_desc"']))
  check('policy opens read-only summary by default','Ταυτότητα συμβολαίου' in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text and 'name="gross"' not in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text)
  check('limited reader cannot open editing section','name="gross"' not in reader.get(BASE+'?page=policy&id='+ids['A']['policy']+'&tab=edit').text)

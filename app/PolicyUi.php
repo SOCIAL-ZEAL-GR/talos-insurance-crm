@@ -20,6 +20,12 @@ function uiPolicyQuery(string $page,string $search,string $sort,?array $query=nu
     }
     $period = (string) ($query['period'] ?? '');
     if($page==='policies'&&!uiPolicyShowPast($query)){$where.=' AND (p.expires_on>=? OR p.expires_on IS NULL)';$params[]=uiPolicyHistoryCutoff();}
+    if($page==='policies'){
+        $hidden=uiPolicyHiddenPeriods($query);
+        foreach(uiPolicyHiddenRanges() as $key=>[$from,$to])if($hidden[$key]){
+            $where.=' AND (p.expires_on IS NULL OR p.expires_on<? OR p.expires_on>?)';$params=[...$params,$from,$to];
+        }
+    }
     if ($page !== 'renewals') {
         if ($period === 'current') { $where .= " AND p.starts_on<=? AND p.expires_on>=? AND p.management<>?"; $params=[...$params,today(),today(),'cancelled']; }
         elseif ($period === 'future') { $where .= " AND p.starts_on>? AND p.management<>?"; $params=[...$params,today(),'cancelled']; }
@@ -67,6 +73,7 @@ function uiPolicyBranchKind(?string $branch): string
 {
     $name=assistantClean($branch??'');
     foreach([
+        'tow-truck'=>'οδικ.*βοηθ|οδ.*βοηθ|roadside',
         'sun'=>'φωτοβολτα|photovolta|solar',
         'shield-check'=>'αστικ.*ευθυν|γεν.*ευθυν',
         'traffic-sign'=>'παντοσ.*κ[ιυ]νδυν|all.?risk',
@@ -76,7 +83,7 @@ function uiPolicyBranchKind(?string $branch): string
         'house'=>'κατοικ|οικια|σπιτι|περιουσ',
         'heart-pulse'=>'υγει|νοσοκομ|health',
         'heart-handshake'=>'ζωη|ζωσ|life|συνταξ',
-        'sailboat'=>'σκαφ|πλοι|boat',
+        'motorboat'=>'σκαφ|πλοι|boat',
         'truck'=>'μεταφορ|φορτι',
         'plane'=>'ταξιδ|travel',
         'store'=>'επιχειρ|επαγγελ',
@@ -192,10 +199,10 @@ function uiPolicyMissingSql(string $key): string
 function uiPolicySortableHeader(string $label,string $ascending,string $descending): string
 {
     $page=(string)($_GET['page']??'policies');$selected=(string)($_GET['sort']??'expiry');$state=[];
-    foreach(['q','size','period','branch','insurer','missing','show_past'] as $key)if(isset($_GET[$key])&&is_scalar($_GET[$key]))$state[$key]=(string)$_GET[$key];
+    foreach(['q','size','period','branch','insurer','missing','show_past','hide_before','hide_ytd','hide_month','hide_quarter'] as $key)if(isset($_GET[$key])&&is_scalar($_GET[$key]))$state[$key]=(string)$_GET[$key];
     $direction=$selected===$ascending?'ascending':($selected===$descending?'descending':'none');
     $toggle=$selected===$ascending?$descending:$ascending;
-    $icon=$direction==='none'?'':uiPolicySortIcon($direction);
+    $icon=uiPolicySortIcon($direction==='descending'?'descending':'ascending');
     return '<th data-column-label="'.e($label).'" aria-sort="'.$direction.'"><a class="policy-sort-toggle" href="'.e(url($page,$state+['sort'=>$toggle])).'" aria-label="'.e($label.' · '.($toggle===$ascending?'Αύξουσα ταξινόμηση':'Φθίνουσα ταξινόμηση')).'">'.e($label).$icon.'</a></th>';
 }
 function uiPolicySortIcon(string $direction): string
@@ -211,9 +218,38 @@ function uiPolicyHistoryCutoff(?string $reference=null): string
 function uiPolicyShowPast(?array $query=null): bool
 {
     $query??=$_GET;
+    if(array_key_exists('hide_before',$query))return $query['hide_before']!=='1';
     return ($query['show_past']??'')==='1'||($query['period']??'')==='past';
+}
+function uiPolicyHiddenPeriods(?array $query=null): array
+{
+    $query??=$_GET;
+    return ['before'=>!uiPolicyShowPast($query),'ytd'=>($query['hide_ytd']??'')==='1','month'=>($query['hide_month']??'')==='1','quarter'=>($query['hide_quarter']??'')==='1'];
+}
+function uiPolicyMonthsAgo(string $date,int $months): string
+{
+    $day=new \DateTimeImmutable($date);
+    $target=$day->modify('first day of this month')->modify('-'.$months.' months');
+    return $target->setDate((int)$target->format('Y'),(int)$target->format('m'),min((int)$day->format('d'),(int)$target->format('t')))->format('Y-m-d');
+}
+function uiPolicyHiddenRanges(?string $reference=null): array
+{
+    $date=$reference??today();
+    return ['ytd'=>[uiPolicyHistoryCutoff($date),$date],'month'=>[uiPolicyMonthsAgo($date,1),$date],'quarter'=>[uiPolicyMonthsAgo($date,3),$date]];
+}
+function uiPolicyVisibilityState(): array
+{
+    $hidden=uiPolicyHiddenPeriods();$state=['show_past'=>$hidden['before']?'':'1'];
+    foreach($hidden as $key=>$checked)$state['hide_'.$key]=$checked?'1':'0';
+    return $state;
 }
 function uiPolicyListTools(): string
 {
-    return '<div class="policy-list-tools"><label class="tick policy-history-toggle"><input type="checkbox" name="show_past" value="1" form="policy-list-filter"'.(uiPolicyShowPast()?' checked':'').'>Εμφάνιση παλαιών συμβολαίων <small>(λήξη πριν από '.e(uiPolicyHistoryCutoff()).')</small></label></div>';
+    $hidden=uiPolicyHiddenPeriods();$year=substr(today(),0,4);
+    $s='<div class="policy-list-tools"><details class="policy-hide-menu"><summary>Απόκρυψη περιόδων <span class="hidden-period-count">('.count(array_filter($hidden)).')</span></summary><div class="policy-hide-options">';
+    foreach(['before'=>'Πριν το '.$year,'ytd'=>$year.' έως σήμερα','month'=>'Τελευταίος μήνας','quarter'=>'Τελευταίο τρίμηνο'] as $key=>$label){
+        $name='hide_'.$key;
+        $s.='<input type="hidden" name="'.$name.'" value="0" form="policy-list-filter"><label class="tick"><input type="checkbox" name="'.$name.'" value="1" form="policy-list-filter"'.($hidden[$key]?' checked':'').'>'.e($label).'</label>';
+    }
+    return $s.'<small>Τα τσεκαρισμένα διαστήματα αποκρύπτονται βάσει λήξης. Οι επιλογές εφαρμόζονται συνδυαστικά.</small><noscript><button type="submit" form="policy-list-filter">Εφαρμογή</button></noscript></div></details></div>';
 }

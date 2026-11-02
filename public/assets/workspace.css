@@ -259,3 +259,10 @@
 #talos-panel-preview .branch-options button:hover,#talos-panel-preview .branch-options button[aria-current=true]{background:var(--tl-bluefill);color:var(--tl-blue)}
 #talos-panel-preview .branch-picker svg{width:17px;height:17px;flex:none}
 #talos-panel-preview .policy-history-toggle small{font-size:10px}
+
+#talos-panel-preview th[aria-sort=none] .policy-sort-icon{opacity:.5;color:var(--tl-sub)}
+#talos-panel-preview .policy-hide-menu{border:1px solid var(--tl-line);border-radius:7px;background:var(--tl-surface);font-size:11px;padding:8px 12px;position:relative}
+#talos-panel-preview .policy-hide-menu summary{cursor:pointer;color:var(--tl-sub)}
+#talos-panel-preview .policy-hide-options{padding:12px 3px 3px;display:flex;flex-direction:column;gap:10px;min-width:240px}
+#talos-panel-preview .policy-hide-options .tick{display:flex;align-items:center;gap:8px;margin:0;font-size:12px}
+#talos-panel-preview .policy-hide-options small{max-width:340px;color:var(--tl-sub);font-size:10px;line-height:1.6}
