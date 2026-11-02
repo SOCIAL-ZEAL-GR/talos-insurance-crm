@@ -265,41 +265,7 @@ function renderPage(string $page): void
         }
     }
     if ($page === "export") {
-        need("customers.export");
-        [$scope, $args] = customerClause("id");
-        $rs = rows(
-            "SELECT name,email,phone,mobile,city,registered_on FROM customers WHERE office_id=?" .
-                $scope .
-                " ORDER BY name",
-            [officeId(), ...$args],
-        );
-        header("Content-Type: text/csv; charset=UTF-8");
-        header(
-            'Content-Disposition: attachment; filename="talos-customers.csv"',
-        );
-        $out = fopen("php://output", "w");
-        fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, [
-            "Ονοματεπώνυμο",
-            "Email",
-            "Τηλέφωνο",
-            "Κινητό",
-            "Πόλη",
-            "Εγγραφή",
-        ]);
-        foreach ($rs as $r) {
-            fputcsv(
-                $out,
-                array_map(
-                    fn($v) => preg_match('/^[=+@\-\t\r]/', (string) $v)
-                        ? "'" . $v
-                        : $v,
-                    array_values($r),
-                ),
-            );
-        }
-        audit("customers.exported", null, ["count" => count($rs)]);
-        exit();
+        exportCustomersCsv();
     }
     $body = pageBody($page);
     renderWorkspace($page, $key, $body);
@@ -695,25 +661,8 @@ function listFilter(string $page): array
 function customersView(): string
 {
     [$size, $number, $search, $sort, $filter] = listFilter("customers");
-    [$cl, $args] = customerClause("c.id");
-    $where = "c.office_id=?" . $cl . uiCustomerMissingSql(uiCustomerMissingFilter());
-    $params = [officeId(), ...$args];
-    if ($search !== "") {
-        $where .=
-            " AND (c.name LIKE ? OR c.email LIKE ? OR c.mobile LIKE ? OR c.phone LIKE ? OR c.city LIKE ? OR c.external_id LIKE ? OR c.id LIKE ?)";
-        $params = [...$params, ...array_fill(0, 7, "%" . $search . "%")];
-    }
-    $total = (int) q(
-        "SELECT COUNT(*) FROM customers c WHERE " . $where,
-        $params,
-    )->fetchColumn();
-    $order =
-        [
-            "name" => "c.name ASC,c.id ASC",
-            "name_desc" => "c.name DESC,c.id ASC",
-            "created" => "c.created_at DESC,c.id ASC",
-            "id" => uiCustomerCodeOrderSql(),
-        ][$sort] ?? "c.name ASC";
+    [$where,$params,$order]=uiCustomerQuery($search,$sort,uiCustomerMissingFilter());
+    $total=(int)q('SELECT COUNT(*) FROM customers c WHERE '.$where,$params)->fetchColumn();
     $number = uiPageNumber($total, $size, $number);
     $offset = ($number - 1) * $size;
     $data = [];
@@ -761,13 +710,8 @@ function customersView(): string
             ["ID", "Πελάτης", "Email", "Τηλέφωνα", "Πόλη", "Συμβόλαια", "Τι λείπει"],
             $data,
         ) .
-        uiPagination('customers', $total, $size, $number, ['q'=>$search,'sort'=>$sort,'size'=>$size,'missing'=>uiCustomerMissingFilter()]).'</section>';
-    if (can("customers.export")) {
-        $s .=
-            "<p>" .
-            linkTo("Εξαγωγή όλων των προσβάσιμων πελατών CSV", "export") .
-            "</p>";
-    }
+        uiPagination('customers', $total, $size, $number, ['q'=>$search,'sort'=>$sort,'size'=>$size,'missing'=>uiCustomerMissingFilter()]).
+        uiCustomerExportMenu($total,$size,$number,['q'=>$search,'sort'=>$sort,'size'=>$size,'missing'=>uiCustomerMissingFilter()]).'</section>';
     if (can("customers.create")) {
         $s .= '<details class="record-create"><summary>' . uiIcon("user-plus") . 'Νέος πελάτης</summary>' . box("Στοιχεία νέου πελάτη", customerForm()) . "</details>";
     }

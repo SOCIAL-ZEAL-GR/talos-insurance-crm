@@ -118,4 +118,8 @@ verify('year-end range follows current year', Talos\forecastRange(['horizon'=>'y
 verify('curve uses exact measured endpoints', Talos\forecastLinePath([[10,200],[30,100]])==='M 10,200 C 17,200 23,100 30,100');
 verify('line fill respects missing-value breaks', substr_count(Talos\uiForecastChart($gapDays,'line'),'class="forecast-area"')===2);
 
+verify('CSV shields spreadsheet formulas after whitespace', Talos\uiCustomerCsvCell('  =SUM(A1:A2)')==="'  =SUM(A1:A2)");
+verify('CSV preserves source codes and empty values', Talos\uiCustomerCsvCell('0003')==='0003' && Talos\uiCustomerCsvCell(null)==='');
+verify('CSV shields plus-prefixed phones from formula evaluation', Talos\uiCustomerCsvCell('+306901234567')==="'+306901234567");
+
 echo "PASS total " . $count . PHP_EOL;

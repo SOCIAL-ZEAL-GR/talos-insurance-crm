@@ -43,6 +43,69 @@ function uiCustomerMissingSql(string $key): string
     };
 }
 
+/** One query definition keeps CSV membership and ordering identical to the list. */
+function uiCustomerQuery(string $search, string $sort, string $missing): array
+{
+    [$cl,$args]=customerClause('c.id');
+    $where='c.office_id=?'.$cl.uiCustomerMissingSql($missing);
+    $params=[officeId(),...$args];
+    if($search!==''){
+        $where.=' AND (c.name LIKE ? OR c.email LIKE ? OR c.mobile LIKE ? OR c.phone LIKE ? OR c.city LIKE ? OR c.external_id LIKE ? OR c.id LIKE ?)';
+        $params=[...$params,...array_fill(0,7,'%'.$search.'%')];
+    }
+    $order=['name'=>'c.name ASC,c.id ASC','name_desc'=>'c.name DESC,c.id ASC','created'=>'c.created_at DESC,c.id ASC','id'=>uiCustomerCodeOrderSql()][$sort]??'c.name ASC,c.id ASC';
+    return [$where,$params,$order];
+}
+function uiCustomerExportMenu(int $total, int $size, int $number, array $state): string
+{
+    if(!can('customers.export'))return '';
+    $visible=min($size,max(0,$total-($number-1)*$size));
+    return '<details class="customer-export"><summary>'.uiIcon('download').'Εξαγωγή CSV</summary><div class="customer-export-options">'.
+        linkTo('Όλοι οι προσβάσιμοι πελάτες','export',['scope'=>'all']).
+        linkTo('Αποτελέσματα αναζήτησης / φίλτρων ('.$total.')','export',['scope'=>'filtered',...$state]).
+        linkTo('Τρέχουσα σελίδα ('.$visible.')','export',['scope'=>'page',...$state,'p'=>$number]).
+        '</div></details>';
+}
+function uiCustomerCsvCell(mixed $value): string
+{
+    $text=(string)($value??'');
+    return preg_match('/^[\s\x{FEFF}]*[=+@-]|^[\t\r\n]/u',$text)?"'".$text:$text;
+}
+function exportCustomersCsv(): never
+{
+    need('customers.export');
+    $scope=$_GET['scope']??'all';
+    if(!is_string($scope)||!in_array($scope,['all','filtered','page'],true))throw new \DomainException('Μη έγκυρη επιλογή εξαγωγής.');
+    [$size,$number,$search,$sort]=uiListFilter('customers');
+    [$where,$params,$order]=uiCustomerQuery($scope==='all'?'':$search,$scope==='all'?'name':$sort,$scope==='all'?'':uiCustomerMissingFilter());
+    $limit='';
+    if($scope==='page'){
+        $total=(int)q('SELECT COUNT(*) FROM customers c WHERE '.$where,$params)->fetchColumn();
+        $number=uiPageNumber($total,$size,$number);
+        $limit=' LIMIT '.$size.' OFFSET '.(($number-1)*$size);
+    }
+    $statement=q('SELECT c.*,(SELECT COUNT(*) FROM policies p WHERE p.customer_id=c.id AND p.office_id=c.office_id) policy_count FROM customers c WHERE '.$where.' ORDER BY '.$order.$limit,$params);
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('Content-Disposition: attachment; filename="talos-customers-'.$scope.'-'.today().'.csv"');
+    header('Cache-Control: private, no-store');
+    $out=fopen('php://output','w');
+    fwrite($out,"\xEF\xBB\xBF");
+    fputcsv($out,['ID πελάτη','Ονοματεπώνυμο','Email','Τηλέφωνο','Κινητό','Πόλη','Εγγραφή','Συμβόλαια','Τι λείπει'],',','"','');
+    $count=0;
+    while($r=$statement->fetch(\PDO::FETCH_ASSOC)){
+        $missing=[];
+        if(trim($r['email']??'')==='')$missing[]='Email';
+        if(trim($r['phone']??'')===''&&trim($r['mobile']??'')==='')$missing[]='Τηλέφωνο';
+        if(!$r['communication_consent'])$missing[]='Αποδοχή επικοινωνίας';
+        if(!(int)$r['policy_count'])$missing[]='Χωρίς συμβόλαια';
+        $cells=[uiCustomerCode($r['external_id']),$r['name'],$r['email'],$r['phone'],$r['mobile'],$r['city'],$r['registered_on'],$r['policy_count'],implode(' · ',$missing)];
+        fputcsv($out,array_map(__NAMESPACE__.'\\uiCustomerCsvCell',$cells),',','"','');$count++;
+    }
+    fclose($out);
+    audit('customers.exported',null,['count'=>$count,'scope'=>$scope,'missing'=>$scope==='all'?'':uiCustomerMissingFilter(),'page'=>$scope==='page'?$number:null]);
+    exit;
+}
+
 /** Shared list controls. GET state stays in the URL and every query remains tenant-scoped. */
 function uiSortOptions(string $page): array
 {
