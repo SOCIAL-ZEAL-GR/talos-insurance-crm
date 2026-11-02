@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "http_database_checks": 365,
+  "unit_cases": 77,
+  "live_search_js_checks": 7,
+  "checks": [
+    "One active sort glyph alternates direction",
+    "Composite policy title includes branch and number without duplicate generated title",
+    "Same SVG markup in branch dropdown and list",
+    "Photovoltaic sun, general liability checked shield, all-risk traffic circle, personal accident human",
+    "History cutoff is January 1 of current year",
+    "Yesterday expiry remains visible for renewal",
+    "Starred/plain insurer aliases share one choice and both filter correctly",
+    "CSV canonical insurer with original source name retained in separate column"
+  ],
+  "browser_validation": "No new browser verification; authenticated HTTP/SQL and generated markup checks",
+  "schema_change": false
+}

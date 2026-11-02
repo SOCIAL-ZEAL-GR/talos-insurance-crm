@@ -57,6 +57,17 @@
       search(true);
     }else if(event.target.matches('select[name="size"][form]'))search(true);
   });
-  form.addEventListener('submit',event=>{if(form.dataset.liveFallback==='1')return;event.preventDefault();search(true);});
+  form.addEventListener('submit',event=>{
+    const choice=event.submitter;
+    if(choice?.hasAttribute('data-branch-value')){
+      form.querySelector('input[name="branch"]').value=choice.dataset.branchValue;
+      const picker=choice.closest('.branch-picker');
+      picker.querySelector('.branch-selection').replaceChildren(...[...choice.childNodes].map(node=>node.cloneNode(true)));
+      picker.querySelectorAll('[data-branch-value]').forEach(button=>{if(button===choice)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');});
+      picker.open=false;picker.querySelector('summary').setAttribute('aria-label','Κλάδος: '+choice.textContent.trim());picker.querySelector('summary').focus();
+    }
+    if(form.dataset.liveFallback==='1')return;
+    event.preventDefault();search(true);
+  });
   window.addEventListener('pagehide',()=>driver.dispose());
 })(typeof window!=='undefined'?window:globalThis);

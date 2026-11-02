@@ -68,3 +68,7 @@ for (const form of document.querySelectorAll('[data-auto-filter]')) {
     if (!form.hasAttribute('data-live-search') && event.target.matches('select, input[type=radio][name=chart]')) form.requestSubmit();
   });
 }
+
+// Native details-based branch picker: identical server-rendered SVGs, no emoji fallbacks.
+document.addEventListener('pointerdown',event=>{for(const picker of document.querySelectorAll('.branch-picker[open]'))if(!picker.contains(event.target))picker.open=false;});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){const picker=event.target.closest?.('.branch-picker[open]');if(picker){picker.open=false;picker.querySelector('summary').focus();}}});

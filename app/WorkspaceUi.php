@@ -193,7 +193,7 @@ function uiPolicySummary(array $p): string
 {
     $c=scoped('customers',$p['customer_id']);
     return '<div class="record-summary-grid">'.box('Ταυτότητα συμβολαίου',uiDetails([
-        'Προσαρμοσμένος τίτλος'=>$p['title'],'Αριθμός'=>$p['number'],'Ασφαλιστική'=>$p['insurer'],'Κλάδος'=>$p['branch'],
+        'Προσαρμοσμένος τίτλος'=>$p['title'],'Αριθμός'=>$p['number'],'Ασφαλιστική'=>uiPolicyInsurerName($p['insurer']),'Κλάδος'=>$p['branch'],
         'Ασφαλισμένος'=>$c['name'],'Έναρξη'=>$p['starts_on'],'Λήξη'=>$p['expires_on'],
     ])).box('Οικονομικά περιόδου',uiDetails([
         'Μικτά ασφάλιστρα'=>money($p['gross_cents']===null?null:(int)$p['gross_cents']),

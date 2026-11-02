@@ -134,12 +134,19 @@ verify('assistant rejects ambiguous week interval', rejects(fn()=>Talos\assistan
 
 verify('policy branch icons cover source Latin and Greek labels', Talos\uiPolicyBranchKind('AYTOKINHTO')==='car' && Talos\uiPolicyBranchKind('ΑΥΤΟΚΙΝΗΤΟ')==='car' && Talos\uiPolicyBranchKind('ΠΥΡΟΣ')==='flame');
 verify('unknown branch keeps neutral icon without inventing category', Talos\uiPolicyBranchKind('ΑΓΝΩΣΤΟΣ ΚΛΑΔΟΣ')==='shield');
-verify('source insurer marker is preserved and not merged', str_contains(Talos\uiPolicyInsurer('*ERGO'),'&ast;') || str_contains(Talos\uiPolicyInsurer('*ERGO'),'*ERGO'));
+verify('insurer display groups only the leading star alias', Talos\uiPolicyInsurer('*ERGO')==='ERGO' && Talos\uiPolicyInsurer('ERGO BU')==='ERGO BU');
 verify('branch label escapes markup', !str_contains(Talos\uiPolicyBranch('<script>'),' <script>') && str_contains(Talos\uiPolicyBranch('<script>'),'&lt;script&gt;'));
 
 verify('policy history is opt-in by default', !Talos\uiPolicyShowPast([]) && Talos\uiPolicyShowPast(['show_past'=>'1']));
 verify('past period explicitly requests historical policies', Talos\uiPolicyShowPast(['period'=>'past']));
 verify('policy branch SVG renders without JS', str_contains(Talos\uiPolicyBranchIcon('Αυτοκίνητο'),'<svg') && str_contains(Talos\uiPolicyBranchIcon('Πυρός'),'lucide-flame'));
-verify('branch options include icon and original label', str_contains(Talos\uiPolicyBranchOption('AYTOKINHTO'),'🚗 AYTOKINHTO'));
+verify('branch options keep raw original labels', Talos\uiPolicyBranchOption('AYTOKINHTO')==='AYTOKINHTO');
+
+verify('history cutoff is January 1 not today', Talos\uiPolicyHistoryCutoff('2026-11-02')==='2026-01-01');
+verify('combined policy title retains branch number and custom text', Talos\uiPolicyDisplayTitle(['branch'=>'Αυτοκίνητο','number'=>'000123','title'=>'Το όχημά μου'])==='Αυτοκίνητο · 000123 — Το όχημά μου');
+verify('combined title avoids duplicate generated category title', Talos\uiPolicyDisplayTitle(['branch'=>'Πυρός','number'=>'001','title'=>'Πυρός - 001'])==='Πυρός · 001');
+verify('new requested branch symbols mapped', Talos\uiPolicyBranchKind('Φωτοβολταϊκά')==='sun' && Talos\uiPolicyBranchKind('Γεν. Αστική Ευθύνη')==='shield-check' && Talos\uiPolicyBranchKind('Κατά παντός κινδύνου')==='traffic-sign' && Talos\uiPolicyBranchKind('Προσωπικό ατύχημα')==='accessibility');
+verify('dropdown and list use identical branch markup', str_contains(Talos\uiPolicyBranchSelect([''=>'Όλοι','Πυρός'=>'Πυρός'],'Πυρός'),Talos\uiPolicyBranch('Πυρός')));
+verify('insurer option aliases collapse without grouping other suffixes', count(Talos\uiPolicyInsurerChoices(['*ERGO','ERGO','ERGO BU']))===3);
 
 echo "PASS total " . $count . PHP_EOL;

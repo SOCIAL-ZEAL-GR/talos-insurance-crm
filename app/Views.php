@@ -863,7 +863,7 @@ function policyTable(array $rs): string
     foreach ($rs as $p) {
         $c = one("SELECT name FROM customers WHERE id=?", [$p["customer_id"]]);
         $data[] = [
-            linkTo($p["title"], "policy", [
+            linkTo(uiPolicyDisplayTitle($p), "policy", [
                 "id" => $p["id"],
             ]),
             e($p["number"]),
@@ -929,8 +929,8 @@ function policiesView(string $page, bool $compact = false): string
         foreach ($rs as $p) {
             $c=one('SELECT name FROM customers WHERE id=?',[$p['customer_id']]);
             $compactRows[]=[
-                linkTo($p['title'],'policy',['id'=>$p['id']]).'<small class="row-secondary">'.e($c['name']).' · '.e($p['number']).'</small>',
-                e($p['insurer']),e($p['expires_on']),money($p['gross_cents']===null?null:(int)$p['gross_cents']),
+                linkTo(uiPolicyDisplayTitle($p),'policy',['id'=>$p['id']]).'<small class="row-secondary">'.e($c['name']).' · '.e($p['number']).'</small>',
+                uiPolicyInsurer($p['insurer']),e($p['expires_on']),money($p['gross_cents']===null?null:(int)$p['gross_cents']),
             ];
         }
         return table(['Συμβόλαιο / ασφαλισμένος','Ασφαλιστική','Λήξη','Μικτά'],$compactRows);
@@ -948,25 +948,17 @@ function policiesView(string $page, bool $compact = false): string
         $options[$v["branch"]] = uiPolicyBranchOption($v["branch"]);
         if(trim($v['branch'])!==''&&uiPolicyBranchKind($v['branch'])==='shield')$unmappedBranches[]=$v['branch'];
     }
-    $companies = ["" => "Όλες οι ασφαλιστικές"];
-    foreach (
-        rows(
-            "SELECT DISTINCT p.insurer FROM policies p WHERE p.office_id=?".$choiceScope." AND p.insurer IS NOT NULL ORDER BY p.insurer",
-            [officeId(),...$choiceArgs],
-        )
-        as $v
-    ) {
-        $companies[$v["insurer"]] = $v["insurer"];
-    }
+    $companyRows=rows('SELECT DISTINCT p.insurer FROM policies p WHERE p.office_id=?'.$choiceScope.' AND p.insurer IS NOT NULL ORDER BY p.insurer',[officeId(),...$choiceArgs]);
+    $companies=uiPolicyInsurerChoices(array_column($companyRows,'insurer'));
     $filter = str_replace(
         "<button>Αναζήτηση</button>",
-        select("branch", "Κλάδος", $options, $_GET["branch"] ?? "") .
+        uiPolicyBranchSelect($options, (string)($_GET["branch"] ?? "")) .
             ($page==='policies'?select("missing","Τι λείπει",uiPolicyMissingOptions(),is_string($_GET["missing"]??null)?$_GET["missing"]:""):"") .
             select(
                 "insurer",
                 "Ασφαλιστική",
                 $companies,
-                $_GET["insurer"] ?? "",
+                uiPolicyInsurerSelected($companies,(string)($_GET["insurer"]??"")),
             ) .
             "<button>Αναζήτηση</button>",
         $filter,
@@ -1078,7 +1070,7 @@ function policyView(): string
         need("policies.view");
     }
     $p = scoped("policies", (string) ($_GET["id"] ?? ""));
-    $s = '<section class="tl-hero policy-hero"><div class="tl-person"><span class="tl-avatar">' . uiPolicyBranchIcon($p['branch']) . '</span><div><h2>' . e($p['title']) . '</h2><small>' . e($p['number']) . ' · ' . e($p['insurer']) . '</small>'.uiPolicyBranch($p['branch']).'</div></div>'.(!isPortal()&&can('policies.edit')?'<a class="tl-button" href="'.e(url('policy',['id'=>$p['id'],'tab'=>'edit']).'#title').'">Αλλαγή τίτλου / περιγραφής</a>':'').'</section>';
+    $s = '<section class="tl-hero policy-hero"><div class="tl-person"><span class="tl-avatar">' . uiPolicyBranchIcon($p['branch']) . '</span><div><h2>' . e(uiPolicyDisplayTitle($p)) . '</h2><small>' . e($p['number']) . ' · ' . e(uiPolicyInsurerName($p['insurer'])) . '</small>'.uiPolicyBranch($p['branch']).'</div></div>'.(!isPortal()&&can('policies.edit')?'<a class="tl-button" href="'.e(url('policy',['id'=>$p['id'],'tab'=>'edit']).'#title').'">Αλλαγή τίτλου / περιγραφής</a>':'').'</section>';
     $sections = ['summary'=>['Σύνοψη', uiPolicySummary($p)]];
     if (!isPortal() && can('policies.edit')) $sections['edit']=['Επεξεργασία',box('Στοιχεία συμβολαίου',policyForm($p))];
     $data = [];
