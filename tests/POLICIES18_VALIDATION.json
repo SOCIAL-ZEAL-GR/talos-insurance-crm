@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "http_database_checks": 395,
+  "php_unit_cases": 96,
+  "live_search_js_checks": 7,
+  "css_cascade_assertions": 44,
+  "checks": [
+    "Insurer ascending and descending order uses displayed names without prefix asterisks",
+    "Missing insurer names remain last in both directions",
+    "Insurer sort is applied before pagination and shared with CSV",
+    "Header direction, filters and sort dropdown are synchronized",
+    "Four independent single-arrow sortable headings remain visible",
+    "Explicit field and menu margin/height rules checked against all three stylesheets",
+    "CSS rules cover open and closed menus, live form IDs and list forms without IDs"
+  ],
+  "browser_validation": "No new rendered browser verification. Static CSS cascade, generated HTML, PHP/JS syntax and HTTP/MariaDB behavior verified. Visual confirmation remains on staging.",
+  "schema_change": false,
+  "deployment_status": "Not deployed"
+}

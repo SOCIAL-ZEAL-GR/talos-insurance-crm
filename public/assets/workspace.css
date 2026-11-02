@@ -312,3 +312,22 @@
 #talos-panel-preview .date-calendar-grid [aria-pressed=true],#talos-panel-preview .date-calendar-grid button:hover{background:var(--tl-solid);color:var(--tl-on);opacity:1}
 #talos-panel-preview .date-calendar-footer{display:flex;justify-content:space-between;gap:12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--tl-line)}
 #talos-panel-preview .date-calendar-footer>button{padding:6px;color:var(--tl-blue);font-size:12px}
+
+/* Explicit common control metrics also cover renewals/coverage and customer lists. */
+#talos-panel-preview form.workspace-filters>.tl-field{align-content:start;gap:6px;margin-top:0;margin-right:0;margin-bottom:0;margin-left:0}
+#talos-panel-preview form.workspace-filters .branch-picker{margin-top:0;margin-right:0;margin-bottom:0;margin-left:0}
+#talos-panel-preview form.workspace-filters>.tl-field>input,
+#talos-panel-preview form.workspace-filters>.tl-field>select,
+#talos-panel-preview form.workspace-filters .branch-picker>summary{box-sizing:border-box;height:42px;min-height:42px;max-height:42px;margin:0;padding:10px 12px;font-size:12px;line-height:20px}
+#talos-panel-preview .list-tool-menu,
+#talos-panel-preview .list-tool-menu[open],
+#talos-panel-preview .policy-list-tools>.list-tool-menu,
+#talos-panel-preview .policy-list-tools>.list-tool-menu[open]{box-sizing:border-box;display:block;align-self:flex-start;margin-top:0;margin-right:0;margin-bottom:0;margin-left:0;padding:0;border:1px solid var(--tl-line);border-radius:7px;background:var(--tl-surface)}
+#talos-panel-preview .list-tool-menu>summary,
+#talos-panel-preview .policy-list-tools>.list-tool-menu>summary{display:flex;align-items:center;gap:6px;box-sizing:border-box;height:38px;min-height:38px;margin:0;padding:9px 12px;list-style:none;font-size:11px;line-height:18px;cursor:pointer;color:var(--tl-sub)}
+#talos-panel-preview .list-tool-menu>summary::-webkit-details-marker{display:none}
+#talos-panel-preview .list-tool-menu>summary::marker{content:""}
+#talos-panel-preview .list-tool-menu>summary::before{content:"";flex:none;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:5px solid currentColor;transform-origin:2px center}
+#talos-panel-preview .list-tool-menu[open]>summary::before{transform:rotate(90deg)}
+#talos-panel-preview .list-tool-menu.column-settings>.tick{margin:6px 12px 12px}
+@media(max-width:650px){#talos-panel-preview form.workspace-filters>.tl-field>input,#talos-panel-preview form.workspace-filters>.tl-field>select,#talos-panel-preview form.workspace-filters .branch-picker>summary{font-size:16px}}

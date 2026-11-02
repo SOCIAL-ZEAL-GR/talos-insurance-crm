@@ -48,7 +48,7 @@ function setupColumnSettings(scope=document) {
   table.dataset.columnsReady='1';
   const headers=[...table.tHead.rows[0].cells],box=document.createElement('details'),summary=document.createElement('summary');
   const names=headers.map(h=>h.dataset.columnLabel||h.textContent.trim());
-  summary.textContent='Εμφάνιση / απόκρυψη στηλών';box.append(summary);box.className='column-settings';
+  summary.textContent='Εμφάνιση / απόκρυψη στηλών';box.append(summary);box.className='column-settings list-tool-menu';
   const key='talos-columns-v2:'+document.body.dataset.user+':'+new URLSearchParams(location.search).get('page')+':'+index+':'+names.join('|');
   let hidden=[];try{const saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved))hidden=saved.filter(n=>names.includes(n));}catch{}
   const apply=()=>{for(const row of table.rows){if(row.cells.length===1&&row.cells[0].colSpan>1){row.cells[0].colSpan=Math.max(1,names.filter(n=>!hidden.includes(n)).length);row.cells[0].hidden=false;continue;}for(const [i,cell]of [...row.cells].entries())cell.hidden=hidden.includes(names[i]);}};

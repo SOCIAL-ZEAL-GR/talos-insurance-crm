@@ -896,6 +896,7 @@ function policyTable(array $rs): string
     if(in_array($_GET['page']??'',['policies','renewals','coverage'],true)){
         $html=str_replace('<th>Κλάδος</th>',uiPolicySortableHeader('Κλάδος','branch','branch_desc'),$html);
         $html=str_replace('<th>Πελάτης</th>',uiPolicySortableHeader('Πελάτης','name','name_desc'),$html);
+        $html=str_replace('<th>Ασφαλιστική</th>',uiPolicySortableHeader('Ασφαλιστική','insurer','insurer_desc'),$html);
         $html=str_replace('<th>Λήξη</th>',uiPolicySortableHeader('Λήξη','expiry','expiry_desc'),$html);
     }
     return $html;

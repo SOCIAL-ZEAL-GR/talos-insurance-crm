@@ -112,7 +112,7 @@ function uiSortOptions(string $page): array
     $options = ['name'=>'Πελάτης Α–Ω','name_desc'=>'Πελάτης Ω–Α','created'=>'Πρόσφατη καταχώριση','id'=>'ID πελάτη'];
     if ($page !== 'customers') {
         $options['id']='Αριθμός συμβολαίου';
-        $options = ['expiry'=>'Κοντινότερη λήξη','expiry_desc'=>'Μακρινότερη λήξη','branch'=>'Κλάδος Α–Ω','branch_desc'=>'Κλάδος Ω–Α','gross_desc'=>'Υψηλότερα ασφάλιστρα'] + $options;
+        $options = ['expiry'=>'Κοντινότερη λήξη','expiry_desc'=>'Μακρινότερη λήξη','branch'=>'Κλάδος Α–Ω','branch_desc'=>'Κλάδος Ω–Α','insurer'=>'Ασφαλιστική Α–Ω','insurer_desc'=>'Ασφαλιστική Ω–Α','gross_desc'=>'Υψηλότερα ασφάλιστρα'] + $options;
     }
     return $options;
 }

@@ -363,6 +363,12 @@
     "hide-period state survives pagination and export links",
     "customer heading has toggle sort with direction",
     "customer header sort applies to whole accessible policy result",
+    "insurer ascending sort uses displayed company and puts missing last",
+    "insurer descending sort keeps missing last and ignores prefix stars",
+    "insurer ordering is applied before pagination and shared with CSV",
+    "insurer header shows ascending direction and next descending action",
+    "insurer header retains active filters and dropdown sort options",
+    "insurer second click reverses the single arrow",
     "policy date filters and date sorts are available",
     "policy opens read-only summary by default",
     "limited reader cannot open editing section",
@@ -394,5 +400,5 @@
   "php": "8.3.6",
   "database": "10.11.14-MariaDB-0ubuntu0.24.04.1",
   "scope": "disposable local PHP + MariaDB HTTP integration; synthetic fixtures; no remote deployment or provider calls",
-  "count": 389
+  "count": 395
 }

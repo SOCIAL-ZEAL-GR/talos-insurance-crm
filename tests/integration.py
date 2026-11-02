@@ -501,7 +501,7 @@ try:
  check('policy historical filter remains compatible with CSV',len(policy_csv('scope=filtered&q=ICON-&show_past=1&period=past'))==12)
  hidden_historic=a.get(BASE+'?page=policies&q=ICON-').text
  check('expired policies are hidden by default without deletion','Δεν υπάρχουν εγγραφές' in hidden_historic and int(sql("SELECT COUNT(*) FROM policies WHERE number LIKE 'ICON-%'"))==12)
- check('history submenu keeps prior-year hiding checked by default','class="policy-list-tools"' in hidden_historic and 'class="policy-hide-menu"' in hidden_historic and 'name="hide_before" value="1" form="policy-list-filter" checked' in hidden_historic)
+ check('history submenu keeps prior-year hiding checked by default','class="policy-list-tools"' in hidden_historic and 'class="policy-hide-menu list-tool-menu"' in hidden_historic and 'name="hide_before" value="1" form="policy-list-filter" checked' in hidden_historic)
  check('explicit history toggle includes old policy results','11–12 από 12 εγγραφές' in old_policy)
  check('past period remains explicit historical access','1–12 από 12 εγγραφές' in a.get(BASE+'?page=policies&q=ICON-&period=past').text)
  check('filtered CSV respects hidden expired policies',policy_csv('scope=filtered&q=ICON-')==[])
@@ -537,7 +537,7 @@ try:
  title_html=a.get(BASE+'?page=policies&q=TEST-A').text
  check('combined list title retains category and policy number','Αυτοκίνητο · TEST-A' in title_html)
  sort_icon_html=a.get(BASE+'?page=policies&q=ICON-&show_past=1&sort=branch').text
- check('sorting header has one alternating line-and-arrow icon',sort_icon_html.count('class="policy-sort-icon"')==3 and 'data-direction="ascending"' in sort_icon_html and 'class="policy-sort-arrows"' not in sort_icon_html)
+ check('sorting header has one alternating line-and-arrow icon',sort_icon_html.count('class="policy-sort-icon"')==4 and 'data-direction="ascending"' in sort_icon_html and 'class="policy-sort-arrows"' not in sort_icon_html)
 
  hidden_menu=a.get(BASE+'?page=policies').text
  check('hidden submenu exposes year-to-date month and quarter choices',all(label in hidden_menu for label in ['Απόκρυψη περιόδων','Πριν το '+TODAY[:4],TODAY[:4]+' έως σήμερα','Τελευταίος μήνας','Τελευταίο τρίμηνο']))
@@ -552,6 +552,23 @@ try:
  customer_sorted=policy_csv('scope=filtered&show_past=1&sort=name_desc')
  expected_customers=sql("SELECT p.number FROM policies p JOIN customers c ON c.id=p.customer_id WHERE p.office_id='"+ids['A']['office']+"' ORDER BY c.name DESC,p.expires_on ASC,p.id ASC").splitlines()
  check('customer header sort applies to whole accessible policy result',[r['Αριθμός συμβολαίου'] for r in customer_sorted]==expected_customers)
+ # Insurer ordering uses the displayed canonical company, with blanks last.
+ insurer_fixtures=[('ICON-00','* Zeta'),('ICON-01','Alpha'),('ICON-02','* Alpha'),('ICON-03','  ** Beta'),('ICON-04',''),('ICON-05',None)]
+ for number,insurer in insurer_fixtures:
+  sql("UPDATE policies SET insurer="+("NULL" if insurer is None else "'"+insurer+"'")+" WHERE office_id='"+ids['A']['office']+"' AND number='"+number+"'")
+ asc_insurers=policy_csv('scope=filtered&q=ICON-&show_past=1&sort=insurer')
+ desc_insurers=policy_csv('scope=filtered&q=ICON-&show_past=1&sort=insurer_desc')
+ check('insurer ascending sort uses displayed company and puts missing last',[r['Ασφαλιστική'] for r in asc_insurers]==['Alpha','Alpha','Beta']+['SOURCE-TEST']*6+['Zeta','',''])
+ check('insurer descending sort keeps missing last and ignores prefix stars',[r['Ασφαλιστική'] for r in desc_insurers]==['Zeta']+['SOURCE-TEST']*6+['Beta','Alpha','Alpha','',''])
+ insurer_page=policy_csv('scope=page&q=ICON-&show_past=1&sort=insurer&size=10&p=2')
+ check('insurer ordering is applied before pagination and shared with CSV',[r['Αριθμός συμβολαίου'] for r in insurer_page]==[r['Αριθμός συμβολαίου'] for r in asc_insurers[10:]])
+ insurer_html=a.get(BASE+'?page=policies&q=ICON-&show_past=1&sort=insurer&missing=net&size=10&p=2').text
+ check('insurer header shows ascending direction and next descending action','data-column-label="Ασφαλιστική" aria-sort="ascending"' in insurer_html and 'Ασφαλιστική · Φθίνουσα ταξινόμηση' in insurer_html and 'sort=insurer_desc' in insurer_html)
+ check('insurer header retains active filters and dropdown sort options',all(value in insurer_html for value in ['missing=net','size=10','value="insurer" selected','value="insurer_desc"']))
+ desc_html=a.get(BASE+'?page=policies&sort=insurer_desc').text
+ check('insurer second click reverses the single arrow','data-column-label="Ασφαλιστική" aria-sort="descending"' in desc_html and 'Ασφαλιστική · Αύξουσα ταξινόμηση' in desc_html)
+ sql("UPDATE policies SET insurer='*SOURCE-TEST' WHERE office_id='"+ids['A']['office']+"' AND number LIKE 'ICON-%'")
+ sql("UPDATE policies SET insurer='SOURCE-TEST' WHERE office_id='"+ids['A']['office']+"' AND number='ICON-01'")
  check('policy date filters and date sorts are available',all(x in a.get(BASE+'?page=policies').text for x in ['period=current','period=past','value="expiry"','value="expiry_desc"']))
  check('policy opens read-only summary by default','Ταυτότητα συμβολαίου' in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text and 'name="gross"' not in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text)
  check('limited reader cannot open editing section','name="gross"' not in reader.get(BASE+'?page=policy&id='+ids['A']['policy']+'&tab=edit').text)

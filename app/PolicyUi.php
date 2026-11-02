@@ -52,12 +52,15 @@ function uiPolicyQuery(string $page,string $search,string $sort,?array $query=nu
             }else{$where.=' AND p.branch=?';$params[]=$value;}
         }
     }
+    $insurerOrder = "TRIM(REGEXP_REPLACE(REGEXP_REPLACE(COALESCE(p.insurer,''),'^[[:space:]*]+',''),'[[:space:]]+',' '))";
     $order =
         [
             "expiry" => "p.expires_on ASC,p.id ASC",
             "expiry_desc" => "p.expires_on DESC,p.id ASC",
             "branch" => "p.branch ASC,p.expires_on ASC,p.id ASC",
             "branch_desc" => "p.branch DESC,p.expires_on ASC,p.id ASC",
+            "insurer" => "(".$insurerOrder."='') ASC,".$insurerOrder." ASC,p.expires_on ASC,p.id ASC",
+            "insurer_desc" => "(".$insurerOrder."='') ASC,".$insurerOrder." DESC,p.expires_on ASC,p.id ASC",
             "gross_desc" => "p.gross_cents DESC,p.id ASC",
             "name" => "c.name ASC,p.expires_on ASC,p.id ASC",
             "name_desc" => "c.name DESC,p.expires_on ASC,p.id ASC",
@@ -246,7 +249,7 @@ function uiPolicyVisibilityState(): array
 function uiPolicyListTools(): string
 {
     $hidden=uiPolicyHiddenPeriods();$year=substr(today(),0,4);
-    $s='<div class="policy-list-tools"><details class="policy-hide-menu"><summary>Απόκρυψη περιόδων <span class="hidden-period-count">('.count(array_filter($hidden)).')</span></summary><div class="policy-hide-options">';
+    $s='<div class="policy-list-tools"><details class="policy-hide-menu list-tool-menu"><summary>Απόκρυψη περιόδων <span class="hidden-period-count">('.count(array_filter($hidden)).')</span></summary><div class="policy-hide-options">';
     foreach(['before'=>'Πριν το '.$year,'ytd'=>$year.' έως σήμερα','month'=>'Τελευταίος μήνας','quarter'=>'Τελευταίο τρίμηνο'] as $key=>$label){
         $name='hide_'.$key;
         $s.='<input type="hidden" name="'.$name.'" value="0" form="policy-list-filter"><label class="tick"><input type="checkbox" name="'.$name.'" value="1" form="policy-list-filter"'.($hidden[$key]?' checked':'').'>'.e($label).'</label>';
