@@ -132,4 +132,9 @@ verify('assistant accepts exact ISO interval', Talos\assistantRange('από 2026
 verify('assistant rejects oversized intervals', rejects(fn()=>Talos\assistantRange('σε 9999 μέρες','2026-11-02')));
 verify('assistant rejects ambiguous week interval', rejects(fn()=>Talos\assistantRange('σε δύο εβδομάδες','2026-11-02')));
 
+verify('policy branch icons cover source Latin and Greek labels', Talos\uiPolicyBranchKind('AYTOKINHTO')==='car' && Talos\uiPolicyBranchKind('ΑΥΤΟΚΙΝΗΤΟ')==='car' && Talos\uiPolicyBranchKind('ΠΥΡΟΣ')==='flame');
+verify('unknown branch keeps neutral icon without inventing category', Talos\uiPolicyBranchKind('ΑΓΝΩΣΤΟΣ ΚΛΑΔΟΣ')==='shield');
+verify('source insurer marker is preserved and not merged', str_contains(Talos\uiPolicyInsurer('*ERGO'),'&ast;') || str_contains(Talos\uiPolicyInsurer('*ERGO'),'*ERGO'));
+verify('branch label escapes markup', !str_contains(Talos\uiPolicyBranch('<script>'),' <script>') && str_contains(Talos\uiPolicyBranch('<script>'),'&lt;script&gt;'));
+
 echo "PASS total " . $count . PHP_EOL;

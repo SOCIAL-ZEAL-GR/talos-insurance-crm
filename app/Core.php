@@ -281,7 +281,7 @@ function catalog(): array
     $office = [
         "overview" => ["view"],
         "customers" => ["view", "create", "edit", "export"],
-        "policies" => ["view", "create", "edit"],
+        "policies" => ["view", "create", "edit", "export"],
         "renewals" => ["view"],
         "payments" => ["view", "create", "approve"],
         "coverage" => ["view", "edit"],

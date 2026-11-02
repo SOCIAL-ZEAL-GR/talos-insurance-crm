@@ -222,3 +222,9 @@
 
 #talos-panel-preview .assistant-messages p{white-space:pre-line}
 #talos-panel-preview .assistant-route{display:inline-block;margin-top:5px;padding:6px 9px;border-radius:6px;background:var(--tl-bluefill);color:var(--tl-blue);font-size:12px;text-decoration:none}
+#talos-panel-preview .policy-branch{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+#talos-panel-preview .policy-branch svg{width:17px;height:17px;flex:none;color:var(--tl-blue)}
+#talos-panel-preview .branch-flame svg{color:#c88730}
+#talos-panel-preview .branch-heart-pulse svg{color:#c15d7f}
+#talos-panel-preview .branch-house svg{color:#368c8c}
+#talos-panel-preview .insurer-source-name{cursor:help;text-decoration:underline dotted;text-underline-offset:3px}

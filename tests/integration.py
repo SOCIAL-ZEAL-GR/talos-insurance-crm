@@ -469,6 +469,31 @@ try:
  sql("UPDATE roles SET permissions='"+permissions_before+"' WHERE id='"+reader_role+"'")
  filtered_menu=a.get(BASE+'?page=customers&q=Pagination&missing=email').text
  check('export menu is inside live results with filtered state',filtered_menu.index('class="customer-export"')>filtered_menu.index('id="customer-results"') and 'scope=filtered' in filtered_menu and 'scope=page' in filtered_menu and 'missing=email' in filtered_menu)
+ policies_html=a.get(BASE+'?page=policies').text
+ check('policy period tabs remain above live search',policies_html.index('period-tabs')<policies_html.index('id="policy-list-filter"') and 'data-results="policy-results"' in policies_html)
+ number_html=a.get(BASE+'?page=policies&q=TEST-A').text
+ check('policy number has separate hideable column and is searchable','<th>Αριθμός συμβολαίου</th>' in number_html and 'TEST-A' in number_html and 'Συνθετικός πελάτης B' not in number_html)
+ check('policy page size is below list and attached to policy search form',policies_html.index('name="size"')>policies_html.index('id="policy-results"') and 'form="policy-list-filter" name="size"' in policies_html)
+ check('policy branch is rendered with icon and original label','class="policy-branch' in policies_html and 'data-lucide=' in policies_html)
+ def policy_csv(query):
+  response=a.get(BASE+'?page=policy-export&'+query)
+  assert response.status_code==200 and 'text/csv' in response.headers.get('Content-Type',''),response.text[:1000]
+  return list(csv.DictReader(io.StringIO(response.content.decode('utf-8-sig'))))
+ exported_number=policy_csv('scope=filtered&q=TEST-A')
+ check('policy CSV filters by policy number',len(exported_number)==1 and exported_number[0]['Αριθμός συμβολαίου']=='TEST-A')
+ check('policy CSV raw insurer and branch preserved',exported_number[0]['Ασφαλιστική']==sql("SELECT insurer FROM policies WHERE id='"+ids['A']['policy']+"'"))
+ check('policy CSV permission enforced',reader.get(BASE+'?page=policy-export&scope=all').status_code==403)
+ check('policy CSV empty filter gives header-only file',policy_csv('scope=filtered&q=NoSuchPolicyNumberXYZ')==[])
+ check('all policy CSV ignores search but stays in office',len(policy_csv('scope=all&q=NoSuchPolicyNumberXYZ'))==int(sql("SELECT COUNT(*) FROM policies WHERE office_id='"+ids['A']['office']+"'")))
+ # Exercise pagination and raw insurer identifiers using isolated synthetic policies.
+ for n in range(12):
+  sql("INSERT INTO policies(id,office_id,customer_id,number,title,branch,insurer,starts_on,expires_on,gross_cents,created_at,updated_at) VALUES(REPLACE(UUID(),'-',''),'"+ids['A']['office']+"','"+ids['A']['customer']+"','ICON-"+str(n).zfill(2)+"','Icon fixture','AYTOKINHTO','*SOURCE-TEST','2026-01-01','2009-12-31',1000,UTC_TIMESTAMP(),UTC_TIMESTAMP())")
+ old_policy=a.get(BASE+'?page=policies&q=ICON-&size=10&p=2').text
+ check('historic policy list remains available with original star name','11–12 από 12 εγγραφές' in old_policy and '*SOURCE-TEST' in old_policy)
+ check('current period tab hides expired fixtures without deleting history','Δεν υπάρχουν εγγραφές' in a.get(BASE+'?page=policies&q=ICON-&period=current').text)
+ check('policy export preserves second page and number sort',[r['Αριθμός συμβολαίου'] for r in policy_csv('scope=page&q=ICON-&sort=id&size=10&p=2')]==['ICON-10','ICON-11'])
+ check('policy insurer filter retains literal asterisk',len(policy_csv('scope=filtered&insurer=%2ASOURCE-TEST'))==12)
+ check('policy historical filter remains compatible with CSV',len(policy_csv('scope=filtered&q=ICON-&period=past'))==12)
  check('policy date filters and date sorts are available',all(x in a.get(BASE+'?page=policies').text for x in ['period=current','period=past','value="expiry"','value="expiry_desc"']))
  check('policy opens read-only summary by default','Ταυτότητα συμβολαίου' in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text and 'name="gross"' not in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text)
  check('limited reader cannot open editing section','name="gross"' not in reader.get(BASE+'?page=policy&id='+ids['A']['policy']+'&tab=edit').text)

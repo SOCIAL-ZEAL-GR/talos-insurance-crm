@@ -20,20 +20,23 @@
   if(!form)return;
   const input=form.querySelector('[name="q"]'),status=document.querySelector('#customer-search-status');
   let composing=false;
-  const target=()=>document.querySelector('#customer-results');
+  const regionId=form.dataset.results||'customer-results';
+  const target=()=>document.getElementById(regionId);
   const makeUrl=()=>{const url=new URL(form.action||location.href,location.href);url.search=new URLSearchParams(new FormData(form)).toString();url.searchParams.delete('p');return url;};
   const driver=createDriver({
     request:async(url,signal)=>{
       const response=await fetch(url,{signal,credentials:'same-origin',cache:'no-store',headers:{Accept:'text/html'}});
       if(!response.ok)throw new Error('Search unavailable');
       const html=new DOMParser().parseFromString(await response.text(),'text/html');
-      const region=html.querySelector('#customer-results');
+      const region=html.getElementById(regionId);
       if(!region)throw new Error('Search results unavailable');
-      return {region,summary:region.querySelector('.workspace-pagination [role="status"]')?.textContent||'Η λίστα ενημερώθηκε.'};
+      return {region,tabs:html.querySelector('.period-tabs'),summary:region.querySelector('.workspace-pagination [role="status"]')?.textContent||'Η λίστα ενημερώθηκε.'};
     },
-    onResult:({region,summary},url)=>{
+    onResult:({region,tabs,summary},url)=>{
       target().replaceWith(document.importNode(region,true));
       scope.TalosColumns?.init(target());
+      scope.lucide?.createIcons?.();
+      if(tabs&&regionId==='policy-results')document.querySelector('.period-tabs')?.replaceWith(document.importNode(tabs,true));
       history.replaceState(null,'',url);
       status.textContent=summary;delete form.dataset.liveFallback;
     },
@@ -46,7 +49,7 @@
   input.addEventListener('input',()=>{if(!composing)search();});
   form.addEventListener('change',event=>{if(event.target.matches('select'))search(true);});
   // The size control lives below the results and remains associated with this form.
-  document.addEventListener('change',event=>{if(event.target.matches('select[name="size"][form="customer-list-filter"]'))search(true);});
+  document.addEventListener('change',event=>{if(event.target.matches('select[name="size"][form]')&&event.target.form===form&&!form.contains(event.target))search(true);});
   form.addEventListener('submit',event=>{if(form.dataset.liveFallback==='1')return;event.preventDefault();search(true);});
   window.addEventListener('pagehide',()=>driver.dispose());
 })(typeof window!=='undefined'?window:globalThis);

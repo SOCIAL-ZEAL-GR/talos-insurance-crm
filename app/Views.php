@@ -863,14 +863,15 @@ function policyTable(array $rs): string
     foreach ($rs as $p) {
         $c = one("SELECT name FROM customers WHERE id=?", [$p["customer_id"]]);
         $data[] = [
-            linkTo($p["title"] . " · " . $p["number"], "policy", [
+            linkTo($p["title"], "policy", [
                 "id" => $p["id"],
             ]),
+            e($p["number"]),
             isPortal()
                 ? e($c["name"])
                 : linkTo($c["name"], "customer", ["id" => $p["customer_id"]]),
-            e($p["insurer"]),
-            e($p["branch"]),
+            uiPolicyInsurer($p["insurer"]),
+            uiPolicyBranch($p["branch"]),
             e($p["expires_on"]),
             money($p["gross_cents"] === null ? null : (int) $p["gross_cents"]),
             badge($p["management"]),
@@ -880,6 +881,7 @@ function policyTable(array $rs): string
     return table(
         [
             "Συμβόλαιο",
+            "Αριθμός συμβολαίου",
             "Πελάτης",
             "Ασφαλιστική",
             "Κλάδος",
@@ -894,55 +896,13 @@ function policyTable(array $rs): string
 function policiesView(string $page, bool $compact = false): string
 {
     [$size, $number, $search, $sort, $filter] = listFilter($page);
-    [$cl, $args] = customerClause("p.customer_id");
-    $where = "p.office_id=?" . $cl;
-    $params = [officeId(), ...$args];
-    if ($page === "renewals") {
-        $where .= " AND p.expires_on BETWEEN ? AND ? AND p.management<>?";
-        $params = [
-            ...$params,
-            today(),
-            date("Y-m-d", strtotime("+30 days")),
-            "cancelled",
-        ];
-    }
-    $period = (string) ($_GET['period'] ?? '');
-    if ($page !== 'renewals') {
-        if ($period === 'current') { $where .= " AND p.starts_on<=? AND p.expires_on>=? AND p.management<>?"; $params=[...$params,today(),today(),'cancelled']; }
-        elseif ($period === 'future') { $where .= " AND p.starts_on>? AND p.management<>?"; $params=[...$params,today(),'cancelled']; }
-        elseif ($period === 'past') { $where .= " AND p.expires_on<? AND p.management<>?"; $params=[...$params,today(),'cancelled']; }
-        elseif ($period === 'due') { $where .= " AND p.expires_on BETWEEN ? AND ? AND p.management<>?"; $params=[...$params,today(),date('Y-m-d',strtotime('+30 days')),'cancelled']; }
-    }
-    if ($search !== "") {
-        $where .= " AND (p.title LIKE ? OR p.number LIKE ? OR c.name LIKE ?)";
-        $params = [...$params, ...array_fill(0, 3, "%" . $search . "%")];
-    }
-    foreach (
-        ["branch" => "Κλάδος", "insurer" => "Ασφαλιστική"]
-        as $key => $label
-    ) {
-        $value = mb_substr((string) ($_GET[$key] ?? ""), 0, 150);
-        if ($value !== "") {
-            $where .= " AND p." . $key . "=?";
-            $params[] = $value;
-        }
-    }
+    [$where,$params,$order]=uiPolicyQuery($page,$search,$sort);
     $summary = one(
         "SELECT COUNT(*) total,SUM(p.gross_cents) gross,SUM(p.net_cents) net,SUM(p.net_cents IS NULL) unknown_net FROM policies p JOIN customers c ON c.id=p.customer_id WHERE " .
             $where,
         $params,
     );
     $total = (int) $summary["total"];
-    $order =
-        [
-            "expiry" => "p.expires_on ASC,p.id ASC",
-            "expiry_desc" => "p.expires_on DESC,p.id ASC",
-            "gross_desc" => "p.gross_cents DESC,p.id ASC",
-            "name" => "c.name ASC,p.expires_on ASC,p.id ASC",
-            "name_desc" => "c.name DESC,p.expires_on ASC,p.id ASC",
-            "created" => "p.created_at DESC,p.id ASC",
-            "id" => "p.id ASC",
-        ][$sort] ?? "p.expires_on ASC";
     $number = uiPageNumber($total, $size, $number);
     if ($compact) $order = "p.expires_on ASC,p.id ASC";
     $offset = ($number - 1) * $size;
@@ -969,11 +929,12 @@ function policiesView(string $page, bool $compact = false): string
         }
         return table(['Συμβόλαιο / ασφαλισμένος','Ασφαλιστική','Λήξη','Μικτά'],$compactRows);
     }
+    [$choiceScope,$choiceArgs]=customerClause('p.customer_id');
     $options = ["" => "Όλοι οι κλάδοι"];
     foreach (
         rows(
-            "SELECT DISTINCT branch FROM policies WHERE office_id=? AND branch IS NOT NULL ORDER BY branch",
-            [officeId()],
+            "SELECT DISTINCT p.branch FROM policies p WHERE p.office_id=?".$choiceScope." AND p.branch IS NOT NULL ORDER BY p.branch",
+            [officeId(),...$choiceArgs],
         )
         as $v
     ) {
@@ -982,8 +943,8 @@ function policiesView(string $page, bool $compact = false): string
     $companies = ["" => "Όλες οι ασφαλιστικές"];
     foreach (
         rows(
-            "SELECT DISTINCT insurer FROM policies WHERE office_id=? AND insurer IS NOT NULL ORDER BY insurer",
-            [officeId()],
+            "SELECT DISTINCT p.insurer FROM policies p WHERE p.office_id=?".$choiceScope." AND p.insurer IS NOT NULL ORDER BY p.insurer",
+            [officeId(),...$choiceArgs],
         )
         as $v
     ) {
@@ -1001,11 +962,12 @@ function policiesView(string $page, bool $compact = false): string
             "<button>Αναζήτηση</button>",
         $filter,
     );
-    $s = ($page === "renewals" ? "" : uiPeriodTabs($page)) . $filter . $s;
+    $s = ($page === "renewals" ? "" : uiPeriodTabs($page)) . $filter . ($page==='policies'?'<section id="policy-results" aria-label="Αποτελέσματα συμβολαίων" aria-busy="false">':'') . $s;
     $s .= uiPagination($page, $total, $size, $number, [
         'q'=>$search,'sort'=>$sort,'size'=>$size,'branch'=>$_GET['branch']??'',
         'insurer'=>$_GET['insurer']??'','period'=>$_GET['period']??'',
     ]);
+    if($page==='policies')$s.=uiPolicyExportMenu($total,$size,$number,['q'=>$search,'sort'=>$sort,'size'=>$size,'branch'=>$_GET['branch']??'','insurer'=>$_GET['insurer']??'','period'=>$_GET['period']??'']).'</section>';
     if ($page === "coverage") {
         $s =
             '<div class="tl-metrics">' .

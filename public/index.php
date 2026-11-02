@@ -69,6 +69,7 @@ try {
     if ($page === "download") {
         download((string) ($_GET["id"] ?? ""));
     }
+    if ($page === "policy-export") { Talos\exportPoliciesCsv(); }
     renderPage($page);
 } catch (Throwable $ex) {
     $id = bin2hex(random_bytes(5));
