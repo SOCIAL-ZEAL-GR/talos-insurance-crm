@@ -1,6 +1,7 @@
 """Disposable MariaDB + PHP HTTP acceptance suite. Never targets an existing DB."""
 import os, pathlib, subprocess, tempfile, time, shutil, json, re, socket, secrets, sys
 import requests
+import datetime
 from smtp_sink import TestSMTPServer
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 PHP=os.environ.get('PHP_BIN','php'); MYSQLD=os.environ.get('MYSQLD_BIN','mariadbd'); MYSQL=os.environ.get('MYSQL_BIN','mariadb')
@@ -556,6 +557,40 @@ try:
  check('limited reader cannot open editing section','name="gross"' not in reader.get(BASE+'?page=policy&id='+ids['A']['policy']+'&tab=edit').text)
  check('policy coverage and document sections are separate',all(x in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text for x in ['tab=coverage','tab=documents','tab=history']))
  check('paperclip help is explicitly a navigation guide','Οδηγός χρήσης εφαρμογής' in list_first and 'Δεν αναλύει συμβόλαια ή καλύψεις με AI' in list_first)
+ # Locale-independent calendars and scope-specific timezone settings.
+ locale_form=a.get(BASE+'?page=policy&id='+ids['A']['policy']+'&tab=edit').text
+ check('policy edit serves European dates and shared calendar asset','data-european-date' in locale_form and '/assets/date-picker.js?v=' in locale_form)
+ check('date picker script is served',a.get(BASE.replace('/index.php','')+'/assets/date-picker.js').status_code==200)
+ aligned=a.get(BASE+'?page=policies').text
+ check('policy search and reset share an action group','<div class="policy-filter-actions"><button>Αναζήτηση</button><a class="tl-button filter-reset"' in aligned)
+ check('policy form action wrapper remains balanced',aligned.count('class="policy-filter-actions"')==1 and '</a></div></form>' in aligned)
+ euro=a.get(BASE+'?page=overview&horizon=custom&from=28%2F11%2F2026&to=02%2F12%2F2026').text
+ check('European custom date range is normalized and rendered','28/11/2026 έως 02/12/2026' in euro and 'class="forecast-bar"' in euro and 'role="alert"' not in euro)
+ check('invalid European custom date is rejected','role="alert"' in a.get(BASE+'?page=overview&horizon=custom&from=31%2F11%2F2026&to=02%2F12%2F2026').text)
+ post(owner,'settings-section-save',{'section':'localization','return_tab':'general','timezone':'UTC'})
+ check('platform timezone saved independently','UTC' in sql("SELECT value FROM settings WHERE scope_id='platform' AND name='localization'"))
+ post(a,'settings-section-save',{'section':'localization','return_tab':'general','timezone':'America/New_York'})
+ check('office timezone is persisted in its own scope',sql("SELECT JSON_UNQUOTE(JSON_EXTRACT(value,'$.timezone')) FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='localization'")=='America/New_York')
+ note_id='a7'*16
+ note_user=sql("SELECT id FROM users WHERE office_id='"+ids['A']['office']+"' AND kind='office' LIMIT 1")
+ sql("INSERT INTO notes(id,office_id,customer_id,user_id,body,created_at) VALUES('"+note_id+"','"+ids['A']['office']+"','"+ids['A']['customer']+"','"+note_user+"','Timezone synthetic note','2026-01-01 01:00:00')")
+ note_html=a.get(BASE+'?page=customer&id='+ids['A']['customer']+'&tab=notes').text
+ check('office timezone converts displayed timestamps across year boundary','31/12/2025 20:00' in note_html)
+ check('timezone display preserves original UTC database timestamps',sql("SELECT created_at FROM notes WHERE id='"+note_id+"'")=='2026-01-01 01:00:00')
+ sql("DELETE FROM notes WHERE id='"+note_id+"'")
+ check('office inherits platform timezone until overridden','value="UTC" selected' in b.get(BASE+'?page=settings&tab=general').text)
+ check('office override is selected for its users','value="America/New_York" selected' in a.get(BASE+'?page=settings&tab=general').text)
+ check('insured continues to load its office workspace',insured.get(BASE+'?page=policies').status_code==200)
+ before_timezone=sql("SELECT value FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='localization'")
+ bad_zone=a.post(BASE,data={'csrf':csrf(a.get(BASE).text),'action':'settings-section-save','section':'localization','timezone':'Invalid/Zone'})
+ check('invalid timezone is rejected without changing the setting','Επίλεξε έγκυρη ζώνη ώρας.' in bad_zone.text and sql("SELECT value FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='localization'")==before_timezone)
+ blocked_zone=reader.post(BASE,data={'csrf':csrf(reader.get(BASE).text),'action':'settings-section-save','section':'localization','timezone':'UTC'})
+ check('settings permission protects timezone writes','Δεν έχετε δικαίωμα για αυτή την ενέργεια.' in blocked_zone.text and sql("SELECT value FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='localization'")==before_timezone)
+ money_data['expires_on']=datetime.date.fromisoformat(money_data['expires_on']).strftime('%d/%m/%Y')
+ post(a,'policy-save',money_data)
+ check('European policy date stores ISO in SQL',sql("SELECT expires_on FROM policies WHERE id='"+ids['A']['policy']+"'")==datetime.datetime.strptime(money_data['expires_on'],'%d/%m/%Y').date().isoformat())
+ post(owner,'settings-section-save',{'section':'localization','return_tab':'general','timezone':'Europe/Athens'})
+ post(a,'settings-section-save',{'section':'localization','return_tab':'general','timezone':'Europe/Athens'})
  preview=ROOT.parent/'php-settings-preview';(preview/'assets').mkdir(parents=True,exist_ok=True)
  for scope,client,pages in [
    ('platform',owner,['overview','analytics','offices','users','roles','subscriptions','plans','usage','integrations','jobs','audit','backups','announcements','releases']),

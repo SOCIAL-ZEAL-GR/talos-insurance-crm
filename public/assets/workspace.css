@@ -243,7 +243,7 @@
 #talos-panel-preview .branch-icon-review{font-size:12px;color:var(--tl-sub);margin:8px 0 15px}
 #talos-panel-preview .branch-icon-review summary{cursor:pointer}
 
-#talos-panel-preview .policy-list-tools{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:10px}
+#talos-panel-preview .policy-list-tools{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 #talos-panel-preview .policy-list-tools .column-settings{margin:0}
 #talos-panel-preview .policy-history-toggle{display:flex;align-items:center;gap:7px;margin:0;font-size:12px;color:var(--tl-sub)}
 
@@ -266,3 +266,49 @@
 #talos-panel-preview .policy-hide-options{padding:12px 3px 3px;display:flex;flex-direction:column;gap:10px;min-width:240px}
 #talos-panel-preview .policy-hide-options .tick{display:flex;align-items:center;gap:8px;margin:0;font-size:12px}
 #talos-panel-preview .policy-hide-options small{max-width:340px;color:var(--tl-sub);font-size:10px;line-height:1.6}
+
+/* Policy filters: one field rhythm, independent of generic label/details margins. */
+#talos-panel-preview #policy-list-filter{display:grid;grid-template-columns:minmax(180px,1.6fr) repeat(4,minmax(0,1fr));align-items:end;gap:14px 12px}
+#talos-panel-preview #policy-list-filter>label:not(.tick),
+#talos-panel-preview #policy-list-filter>.branch-filter{display:grid;gap:6px;margin:0;min-width:0;font-size:11px}
+#talos-panel-preview #policy-list-filter .branch-picker{margin:0}
+#talos-panel-preview #policy-list-filter>label>input,
+#talos-panel-preview #policy-list-filter>label>select,
+#talos-panel-preview #policy-list-filter .branch-picker>summary{height:42px;min-height:42px;padding:10px 12px;font-size:12px;line-height:20px}
+#talos-panel-preview #policy-list-filter .branch-selection{min-width:0;overflow:hidden}
+#talos-panel-preview #policy-list-filter .branch-selection>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#talos-panel-preview #policy-list-filter .policy-filter-actions{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
+#talos-panel-preview #policy-list-filter .policy-filter-actions>button,
+#talos-panel-preview #policy-list-filter .policy-filter-actions>.filter-reset{display:inline-flex;align-items:center;justify-content:center;min-height:39px;padding:9px 13px;border:1px solid var(--tl-line);border-radius:7px;background:var(--tl-surface);color:var(--tl-blue);font-size:12px;line-height:19px}
+#talos-panel-preview #policy-list-filter .policy-filter-actions>button{border-color:var(--tl-solid);background:var(--tl-solid);color:var(--tl-on)}
+/* Keep both menu headers on the same baseline, including while either is open. */
+#talos-panel-preview .policy-list-tools>details,
+#talos-panel-preview .policy-list-tools>details[open]{display:block;margin:0;padding:0;border:1px solid var(--tl-line);border-radius:7px;background:var(--tl-surface);max-width:100%}
+#talos-panel-preview .policy-list-tools>details>summary{display:list-item;box-sizing:border-box;min-height:38px;padding:9px 12px;font-size:11px;line-height:18px;cursor:pointer;color:var(--tl-sub)}
+#talos-panel-preview .policy-list-tools .policy-hide-options{padding:6px 12px 12px;min-width:0;max-width:360px}
+#talos-panel-preview .policy-list-tools .column-settings>.tick{margin:6px 12px 12px}
+@media(max-width:1200px){#talos-panel-preview #policy-list-filter{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:850px){#talos-panel-preview #policy-list-filter{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#talos-panel-preview #policy-list-filter{grid-template-columns:minmax(0,1fr)}#talos-panel-preview #policy-list-filter>label>input,#talos-panel-preview #policy-list-filter>label>select,#talos-panel-preview #policy-list-filter .branch-picker>summary{font-size:16px}}
+
+/* A locale-independent day/month/year field and Monday-first Greek calendar. */
+#talos-panel-preview .date-field{position:relative;min-width:0}
+#talos-panel-preview .forecast-controls>.date-field{margin:0;min-width:150px;max-width:180px}
+#talos-panel-preview .date-field>label.date-caption{display:block;margin:0;font-size:11px;color:var(--tl-sub)}
+#talos-panel-preview .date-control{position:relative;min-width:0}
+#talos-panel-preview .date-field .date-control>input{width:100%;padding-right:42px;font-variant-numeric:tabular-nums}
+#talos-panel-preview .date-control>.date-toggle{position:absolute;right:1px;top:1px;bottom:1px;display:flex;align-items:center;justify-content:center;width:38px;min-height:0;padding:0;border:0;background:transparent;color:var(--tl-sub)}
+#talos-panel-preview .date-calendar{position:fixed;inset:auto;width:320px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;margin:0;padding:12px;border:1px solid var(--tl-line);border-radius:10px;background:var(--tl-surface);color:var(--tl-ink);box-shadow:0 12px 36px #00000026;z-index:1000;font-size:12px}
+#talos-panel-preview .date-calendar-head{display:flex;gap:5px;align-items:center;margin-bottom:10px}
+#talos-panel-preview .date-calendar-head>select{flex:1;min-width:0;width:auto;padding:7px 4px;font-size:12px}
+#talos-panel-preview .date-calendar-head>input{width:66px;min-width:0;padding:7px 4px;font-size:12px}
+#talos-panel-preview .date-calendar-head>button{width:28px;min-height:32px;padding:0;font-size:24px;flex:none}
+#talos-panel-preview .date-calendar .date-calendar-grid{table-layout:fixed;width:100%;border-collapse:collapse;margin:0;font-size:12px}
+#talos-panel-preview .date-calendar-grid th,#talos-panel-preview .date-calendar-grid td{text-align:center;padding:2px;border:0;background:none;font-size:11px;letter-spacing:0}
+#talos-panel-preview .date-calendar-grid th{color:var(--tl-sub);font-weight:500;padding-bottom:7px}
+#talos-panel-preview .date-calendar-grid td>button{display:block;width:100%;min-height:32px;padding:3px;border-radius:6px;font-size:12px;font-variant-numeric:tabular-nums}
+#talos-panel-preview .date-calendar-grid .outside-month{color:var(--tl-sub);opacity:.55}
+#talos-panel-preview .date-calendar-grid [aria-current=date]{box-shadow:inset 0 0 0 1px var(--tl-blue)}
+#talos-panel-preview .date-calendar-grid [aria-pressed=true],#talos-panel-preview .date-calendar-grid button:hover{background:var(--tl-solid);color:var(--tl-on);opacity:1}
+#talos-panel-preview .date-calendar-footer{display:flex;justify-content:space-between;gap:12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--tl-line)}
+#talos-panel-preview .date-calendar-footer>button{padding:6px;color:var(--tl-blue);font-size:12px}

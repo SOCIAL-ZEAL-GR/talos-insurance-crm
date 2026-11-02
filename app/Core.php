@@ -122,6 +122,9 @@ function validDate(string $v, bool $optional = false): ?string
     if ($optional && $v === "") {
         return null;
     }
+    if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/D', $v, $parts)) {
+        $v = $parts[3].'-'.$parts[2].'-'.$parts[1];
+    }
     $d = \DateTimeImmutable::createFromFormat("!Y-m-d", $v);
     if (!$d || $d->format("Y-m-d") !== $v) {
         throw new \DomainException("Μη έγκυρη ημερομηνία.");

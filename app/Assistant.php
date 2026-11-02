@@ -68,7 +68,7 @@ function assistantAnswer(string $question,string $previous=''): array
         return ['handled'=>true,'text'=>$n.' προσβάσιμες καταχωρίσεις συμβολαίων, σε όλες τις περιόδους.','links'=>assistantLink('policies','Δες τα συμβόλαια',['show_past'=>'1'])];
     }
     if($intent==='expiries'&&!preg_match('/μηνα|ετοσ|χρονια|σημερα|μερεσ|ημερεσ|ημερων|μερων|\d{4}-/u',$clean))$question.=' σε 10 μέρες';
-    [$from,$to]=assistantRange($question);$period=$from.' έως '.$to.' (συμπεριλαμβάνονται και οι δύο ημέρες)';
+    [$from,$to]=assistantRange($question);$period=uiDate($from).' έως '.uiDate($to).' (συμπεριλαμβάνονται και οι δύο ημέρες)';
     [$cl,$args]=customerClause('p.customer_id');
     $r=one('SELECT COUNT(*) n,SUM(p.gross_cents) amount,SUM(p.gross_cents IS NULL) unknown_amounts FROM policies p WHERE p.office_id=?'.$cl.' AND p.expires_on BETWEEN ? AND ? AND p.management<>?',[officeId(),...$args,$from,$to,'cancelled']);
     $n=(int)$r['n'];$unknown=(int)$r['unknown_amounts'];

@@ -1,13 +1,13 @@
 {
   "product": "TALOS PHP SQL",
-  "version": "1.1.0-preview.16",
+  "version": "1.1.0-preview.17",
   "based_on": "1.0.0-rc9",
   "release_status": "ui_preview_candidate",
   "backend": "PHP PDO MySQL",
   "runtime_node_required": false,
   "schema_change": false,
   "contains_real_customer_data": false,
-  "validation_file": "tests/POLICIES16_VALIDATION.json",
+  "validation_file": "tests/POLICIES17_VALIDATION.json",
   "deployment_status": "Not deployed to live PHP hosting",
   "assistant": "Rule-based same-origin database assistant and role-aware navigation; no external AI provider",
   "changes": [
@@ -40,9 +40,11 @@
     "Policy live search by number, separate hideable number column, branch icons, bottom page-size picker and permission-scoped policy CSV exports",
     "Branch symbols in dropdown and server-rendered branch SVG in list/card, missing-details filter, sortable branch/expiry headers, title editing shortcut and opt-in expired policy list",
     "Single line-and-arrow sort icon, composite branch/number/custom title, canonical starred insurer aliases, prior-year history cutoff, exact SVG branch picker and requested branch mappings",
-    "Visible single sort toggles on branch, expiry and customer; independently selectable hidden-period submenu; roadside tow-truck and modern motorboat icons"
+    "Visible single sort toggles on branch, expiry and customer; independently selectable hidden-period submenu; roadside tow-truck and modern motorboat icons",
+    "Consistent policy filter grid, grouped search/reset actions and aligned column/hidden-period menus",
+    "Greek Monday-first calendar with deterministic day/month/year entry, shared date presentation and validated office-specific IANA timezone settings"
   ],
   "distribution": "Cumulative staging update",
-  "installation_instructions": "docs/STAGING_UPDATE_16.el.txt",
+  "installation_instructions": "docs/STAGING_UPDATE_17.el.txt",
   "fresh_install_schema_included": false
 }

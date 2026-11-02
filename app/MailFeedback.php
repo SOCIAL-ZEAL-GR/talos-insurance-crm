@@ -122,8 +122,8 @@ function mailFeedbackBox(string $id, array $result): string
             "<small>Αναφορά δοκιμής: " .
             e($result["reference"]) .
             " · Καταχώριση: " .
-            e($result["created_at"]) .
-            " UTC</small>";
+            e(uiDateTime($result["created_at"])) .
+            "</small>";
     }
     return $s . "</div>";
 }

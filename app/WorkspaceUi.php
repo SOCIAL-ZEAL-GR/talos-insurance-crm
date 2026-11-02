@@ -219,7 +219,7 @@ function uiPortfolioOverview(): string
         $card('Εντός περιόδου',(int)$counts['current_count'],'Βάσει έναρξης και λήξης','policies',['period'=>'current']).
         $card('Λήξεις 30 ημερών',(int)$due['total'],'Προσεχείς ημερομηνίες λήξης','renewals').
         $card('Παλαιότερες περίοδοι',(int)$counts['historical_count'],'Ιστορικό · όχι ανεξόφλητες οφειλές','policies',['period'=>'past']).'</div>';
-    $s.='<div class="portfolio-context"><span>'.(int)$counts['total'].' συνολικές καταχωρίσεις συμβολαίων</span><span>Ημερομηνία αναφοράς: '.e($date).'</span></div>';
+    $s.='<div class="portfolio-context"><span>'.(int)$counts['total'].' συνολικές καταχωρίσεις συμβολαίων</span><span>Ημερομηνία αναφοράς: '.e(uiDate($date)).'</span></div>';
     $s.=uiRenewalForecast().box('Επόμενες κινήσεις','<div class="workspace-quicklinks">'.linkTo('Προσεχείς λήξεις →','renewals').linkTo('Πελατολόγιο →','customers').(can('analytics.view')?linkTo('Αναλυτικά στατιστικά →','analytics'):'').'</div>');
     return $s;
 }

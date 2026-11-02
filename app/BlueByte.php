@@ -491,7 +491,7 @@ function blueByteHistoryPanel(array $customer, ?array $policy = null): string
             e($description),
             e($p["Policy"] ?? ""),
             e($r["effective_on"]),
-            e($r["expires_on"]),
+            e(uiDate($r["expires_on"])),
             e(blueByteSourceMoney($p["GrossPremium"] ?? null)),
             isset($p["ChGrossPremium"]) ? e(blueByteSourceMoney($p["ChGrossPremium"])) : "",
             $details,

@@ -17,7 +17,7 @@ function forecastRange(array $query, ?string $reference=null): array
         $start=is_string($query['from']??null)?$query['from']:$today;
         $end=is_string($query['to']??null)?$query['to']:addPeriod($today,1);
         try {
-            validDate($start);validDate($end);
+            $start=validDate($start);$end=validDate($end);
             if($start>$end)throw new \DomainException('Η ημερομηνία «Από» πρέπει να προηγείται της «Έως».');
             if((new \DateTimeImmutable($start))->diff(new \DateTimeImmutable($end))->days>730)throw new \DomainException('Επίλεξε διάστημα έως δύο έτη για ημερήσια ανάλυση.');
         }catch(\DomainException $e){$error=$e->getMessage();}
@@ -49,11 +49,11 @@ function uiRenewalForecast(): string
         $date=$date->modify('+1 day');
     }
     $amount=$records>0&&$unknown===$records?money(null):money($total);
-    $s='<section class="tl-box renewal-forecast" aria-label="Ορίζοντας ανανεώσεων"><div class="forecast-head"><div><h2>Ορίζοντας ανανεώσεων</h2><div class="forecast-value" data-forecast-total="'.$total.'">'.e($amount).'</div><p>Γνωστά μικτά ασφάλιστρα · '.e($range['start']).' έως '.e($range['end']).'</p></div>'.$form.'</div>';
+    $s='<section class="tl-box renewal-forecast" aria-label="Ορίζοντας ανανεώσεων"><div class="forecast-head"><div><h2>Ορίζοντας ανανεώσεων</h2><div class="forecast-value" data-forecast-total="'.$total.'">'.e($amount).'</div><p>Γνωστά μικτά ασφάλιστρα · '.e(uiDate($range['start'])).' έως '.e(uiDate($range['end'])).'</p></div>'.$form.'</div>';
     $s.='<div class="forecast-meta"><span>'.$records.' λήξεις συμβολαίων</span><span>'.count($days).' ημέρες</span><span>'.$unknown.' ποσά δεν έχουν καταγραφεί</span></div>';
     $s.=uiForecastChart($days,$chart);
     $rows=[];
-    foreach($days as $d)$rows[]=[e($d['day']),e($d['records']),e($d['records']>0&&$d['unknown']===$d['records']?money(null):money($d['cents'])),e($d['unknown'])];
+    foreach($days as $d)$rows[]=[e(uiDate($d['day'])),e($d['records']),e($d['records']>0&&$d['unknown']===$d['records']?money(null):money($d['cents'])),e($d['unknown'])];
     $s.='<details class="forecast-daily"><summary>Αναλυτικά ανά ημέρα</summary>'.table(['Ημερομηνία','Λήξεις','Γνωστά ασφάλιστρα','Άγνωστα ποσά'],$rows).'</details>';
     return $s.'<p class="forecast-note">Τα ποσά βασίζονται στις λήξεις συμβολαίων. Η λήξη δεν εγγυάται ανανέωση ή είσπραξη.</p></section>';
 }

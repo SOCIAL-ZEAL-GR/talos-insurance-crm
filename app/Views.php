@@ -12,6 +12,7 @@ function field(
     string $type = "text",
     bool $required = false,
 ): string {
+    if ($type === 'date') return uiDateField($name, $label, $value, $required);
     $attrs =
         ' name="' .
         e($name) .
@@ -118,8 +119,8 @@ function table(array $headers, array $data): string
     $s .= "</tr></thead><tbody>";
     foreach ($data as $row) {
         $s .= "<tr>";
-        foreach ($row as $cell) {
-            $s .= "<td>" . $cell . "</td>";
+        foreach ($row as $index => $cell) {
+            $s .= "<td>" . uiTemporalValue($cell, str_contains((string)($headers[$index] ?? ''), 'UTC') ? 'UTC' : null) . "</td>";
         }
         $s .= "</tr>";
     }
@@ -799,8 +800,8 @@ function customerView(): string
                 '<article class="note"><strong>' .
                 e($n["name"]) .
                 "</strong><small>" .
-                e($n["created_at"]) .
-                " UTC</small><p>" .
+                e(uiDateTime($n["created_at"])) .
+                "</small><p>" .
                 nl2br(e($n["body"])) .
                 "</p></article>";
         }
@@ -840,7 +841,7 @@ function customerView(): string
         box(
             "Ιστορικό αποδοχών",
             table(
-                ["Έγγραφο", "Έκδοση", "Επιβεβαιώθηκε (UTC)"],
+                ["Έγγραφο", "Έκδοση", "Επιβεβαιώθηκε"],
                 array_map(
                     fn($r) => array_map(fn($v) => e($v), array_values($r)),
                     $accepted,
@@ -872,7 +873,7 @@ function policyTable(array $rs): string
                 : linkTo($c["name"], "customer", ["id" => $p["customer_id"]]),
             uiPolicyInsurer($p["insurer"]),
             uiPolicyBranch($p["branch"]),
-            e($p["expires_on"]),
+            e(uiDate($p["expires_on"])),
             money($p["gross_cents"] === null ? null : (int) $p["gross_cents"]),
             badge($p["management"]),
             e($p["net_cents"] === null ? "Καθαρά ασφάλιστρα" : ""),
@@ -931,7 +932,7 @@ function policiesView(string $page, bool $compact = false): string
             $c=one('SELECT name FROM customers WHERE id=?',[$p['customer_id']]);
             $compactRows[]=[
                 linkTo(uiPolicyDisplayTitle($p),'policy',['id'=>$p['id']]).'<small class="row-secondary">'.e($c['name']).' · '.e($p['number']).'</small>',
-                uiPolicyInsurer($p['insurer']),e($p['expires_on']),money($p['gross_cents']===null?null:(int)$p['gross_cents']),
+                uiPolicyInsurer($p['insurer']),e(uiDate($p['expires_on'])),money($p['gross_cents']===null?null:(int)$p['gross_cents']),
             ];
         }
         return table(['Συμβόλαιο / ασφαλισμένος','Ασφαλιστική','Λήξη','Μικτά'],$compactRows);
@@ -964,6 +965,10 @@ function policiesView(string $page, bool $compact = false): string
             "<button>Αναζήτηση</button>",
         $filter,
     );
+    if ($page === 'policies') {
+        $filter = str_replace('<button>Αναζήτηση</button>', '<div class="policy-filter-actions"><button>Αναζήτηση</button>', $filter);
+        $filter = str_replace('</a></form>', '</a></div></form>', $filter);
+    }
     $iconReview=$unmappedBranches?'<details class="branch-icon-review"><summary>Εικονίδιο προς επιλογή · '.count($unmappedBranches).' κλάδοι</summary><p>'.e(implode(' · ',$unmappedBranches)).'</p></details>':'';
     $s = ($page === "renewals" ? "" : uiPeriodTabs($page)) . $filter . $iconReview . ($page==='policies'?'<section id="policy-results" aria-label="Αποτελέσματα συμβολαίων" aria-busy="false">'.uiPolicyListTools():'') . $s;
     $s .= uiPagination($page, $total, $size, $number, [
@@ -1228,7 +1233,7 @@ function paymentsView(): string
             money((int) $r["amount_cents"]) .
             "<br>Υπόλοιπο " .
             money((int) $r["amount_cents"] - (int) $r["received_cents"]),
-            e($r["due_on"]),
+            e(uiDate($r["due_on"])),
             badge($r["status"]),
             e($r["received_on"]),
             $extra,
@@ -1533,8 +1538,8 @@ function ordersView(): string
             e($r["label"]),
             e($r["office_name"] ?? ""),
             money((int) $r["amount_cents"]),
-            e($r["created_at"]) . " UTC",
-            e($r["paid_at"]) . ($r["paid_at"] ? " UTC" : ""),
+            e(uiDateTime($r["created_at"])),
+            e(uiDateTime($r["paid_at"])),
             badge($r["status"]),
             $platform && $r["status"] === "pending" && can("orders.approve")
                 ? form(
@@ -1740,7 +1745,7 @@ function importsView(): string
         $report = json_decode($r["report"], true);
         $data[] = [
             e($r["source_name"]),
-            e($r["generated_at"]) . " UTC",
+            e($r["generated_at"]),
             e(substr($r["file_hash"], 0, 12)),
             e(
                 $report["customers"] .
@@ -1875,7 +1880,7 @@ function organizeView(string $page): string
             e(customerOptions()[$r["customer_id"]] ?? ""),
             nl2br(e($r["finding"])),
             e($r["next_action"]),
-            e($r["due_on"]),
+            e(uiDate($r["due_on"])),
             badge($r["status"]),
         ];
     }
@@ -1995,8 +2000,8 @@ function mailView(): string
             badge($r["status"]),
             (int) $r["attempts"],
             e($r["last_error"]),
-            e($r["created_at"]) . " UTC",
-            e($r["sent_at"]) . ($r["sent_at"] ? " UTC" : ""),
+            e(uiDateTime($r["created_at"])),
+            e(uiDateTime($r["sent_at"])),
             $actions,
         ];
     }
@@ -2123,10 +2128,10 @@ function auditView(): string
             [officeId()],
         );
     return table(
-        ["Ώρα UTC", "Χρήστης", "Ενέργεια", "Αναγνωριστικό", "Λεπτομέρειες"],
+        ["Ώρα", "Χρήστης", "Ενέργεια", "Αναγνωριστικό", "Λεπτομέρειες"],
         array_map(
             fn($r) => [
-                e($r["created_at"]),
+                e(uiDateTime($r["created_at"])),
                 e($r["actor_name"]),
                 e($r["action"]),
                 e($r["entity_id"]),
@@ -2143,7 +2148,7 @@ function announcementsView(): string
             e($r["title"]),
             nl2br(e($r["body"])),
             e($r["published"] ? "Δημοσιευμένο" : "Πρόχειρο"),
-            e($r["expires_on"]),
+            e(uiDate($r["expires_on"])),
         ],
         rows("SELECT * FROM announcements ORDER BY created_at DESC"),
     );
@@ -2203,8 +2208,8 @@ function acceptancesView(): string
             "</p>" .
             ($accepted
                 ? "<p>Επιβεβαιώθηκε παραλαβή: " .
-                    e($accepted["accepted_at"]) .
-                    " UTC</p>"
+                    e(uiDateTime($accepted["accepted_at"])) .
+                    "</p>"
                 : form(
                     "acceptance-save",
                     "",
@@ -2230,7 +2235,7 @@ function releasesView(): string
             "</p><p>Το πακέτο συνοδεύεται από MANIFEST.sha256. Το CLI verify-release ελέγχει όλα τα αρχεία πριν από αναβάθμιση. Δοκιμάζουμε το ίδιο πακέτο στο staging και έπειτα το προωθούμε στο live.</p>",
     ) .
         table(
-            ["Migration", "Αποτύπωμα", "Εφαρμογή UTC"],
+            ["Migration", "Αποτύπωμα", "Εφαρμογή"],
             array_map(
                 fn($r) => [
                     e($r["version"]),

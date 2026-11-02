@@ -396,7 +396,7 @@ function renderWorkspace(string $page, string $key, string $body): void
         e(VERSION) .
         '"></script><script defer src="' .
         $base .
-        "/assets/live-search.js?v=" . e(VERSION) . '"></script><script defer src="' . $base . "/assets/import-progress.js?v=" .
+        "/assets/date-picker.js?v=" . e(VERSION) . '"></script><script defer src="' . $base . "/assets/live-search.js?v=" . e(VERSION) . '"></script><script defer src="' . $base . "/assets/import-progress.js?v=" .
         e(VERSION) .
         '"></script><script defer src="' .
         $base .
@@ -515,7 +515,7 @@ function uiDetails(array $values): string
             e(
                 $value === "" || $value === null
                     ? "Δεν έχει συμπληρωθεί"
-                    : $value,
+                    : uiTemporalValue($value, str_contains((string)$label, 'UTC') ? 'UTC' : null),
             ) .
             "</strong></div>";
     }
@@ -568,7 +568,7 @@ function uiOfficeChecks(): string
                 '</small></div><div class="tl-rowend">' .
                 badge("review") .
                 "<small>" .
-                e($p["expires_on"]) .
+                e(uiDate($p["expires_on"])) .
                 "</small></div></div>";
         }
         $s .= box(

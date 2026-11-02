@@ -155,4 +155,20 @@ verify('hidden periods use current year and rolling calendar intervals', Talos\u
 verify('hidden month interval clamps month end', Talos\uiPolicyHiddenRanges('2026-03-31')['month']===['2026-02-28','2026-03-31']);
 verify('roadside assistance has a tow truck and boat has modern hull', Talos\uiPolicyBranchKind('Οδική βοήθεια')==='tow-truck' && Talos\uiPolicyBranchKind('Σκάφος')==='motorboat');
 
+
+verify('European day-month-year parses to ISO without American ambiguity', validDate('11/02/2026') === '2026-02-11');
+verify('ISO date inputs remain compatible', validDate('2026-11-02') === '2026-11-02');
+verify('European invalid date rejected', rejects(fn() => validDate('31/02/2026')));
+verify('European leap day accepted', validDate('29/02/2028') === '2028-02-29');
+verify('American date format rejected', rejects(fn() => validDate('11/30/2026')));
+verify('empty optional date preserved', validDate('', true) === null);
+verify('date field has deterministic European format', str_contains(Talos\field('test_date','Ημερομηνία','2026-11-02','date',true),'value="02/11/2026"') && str_contains(Talos\field('test_date','Ημερομηνία','','date'),'data-european-date'));
+verify('custom forecast normalizes European dates before comparison', Talos\forecastRange(['horizon'=>'custom','from'=>'28/11/2026','to'=>'02/12/2026'])['start'] === '2026-11-28' && Talos\forecastRange(['horizon'=>'custom','from'=>'28/11/2026','to'=>'02/12/2026'])['error'] === '');
+verify('display dates preserve original calendar day', Talos\uiDate('2026-11-02') === '02/11/2026');
+verify('timezone validation accepts IANA identifiers', Talos\validTimezone('Europe/Athens') === 'Europe/Athens' && Talos\validTimezone('UTC') === 'UTC');
+verify('timezone validation rejects arbitrary offsets', rejects(fn() => Talos\validTimezone('UTC+42')));
+verify('Athens daylight saving converts UTC timestamp correctly', Talos\uiDateTime('2026-03-29 00:30:00','Europe/Athens') === '29/03/2026 02:30' && Talos\uiDateTime('2026-03-29 01:30:00','Europe/Athens') === '29/03/2026 04:30');
+verify('timezone conversion can cross calendar year', Talos\uiDateTime('2026-01-01 01:00:00','America/New_York') === '31/12/2025 20:00');
+verify('technical UTC labels can preserve UTC display', Talos\uiTemporalValue('2026-01-01 01:00:00 UTC','UTC') === '01/01/2026 01:00');
+
 echo "PASS total " . $count . PHP_EOL;

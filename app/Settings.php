@@ -192,6 +192,8 @@ function settingsAction(string $a): never
                     "tax_id" => input("tax_id", 50),
                 ]);
                 setSetting("identity", $old, $scope);
+            } elseif ($section === 'localization') {
+                setSetting('localization', ['timezone' => validTimezone(required('timezone', 80))], $scope);
             } elseif ($section === "office-documents" && !isPlatform()) {
                 $old = setting("identity", $scope, []);
                 $old = array_replace($old, [
@@ -392,11 +394,17 @@ function settingsPanel(): string
             ) .
             "</div>";
         $s .= box($tabs[$tab], settingsSectionForm("identity", $body, $tab));
+        $zones = ['Europe/Athens'=>'Ελλάδα — Europe/Athens', 'Asia/Nicosia'=>'Κύπρος — Asia/Nicosia'];
+        foreach (\DateTimeZone::listIdentifiers() as $zone) $zones[$zone] ??= str_replace('_', ' ', $zone);
+        $s .= box('Ημερομηνίες και ζώνη ώρας', settingsSectionForm('localization',
+            '<p>Μορφή ημερομηνίας: ηη/μμ/εεεε. Η εβδομάδα ξεκινά τη Δευτέρα.</p>'.
+            select('timezone','Ζώνη ώρας',$zones,timezoneForScope($scope)).
+            '<p class="muted">Η ζώνη εφαρμόζεται στο σημερινό όριο ημέρας και στην εμφάνιση ώρας'.($platform?'. Κάθε γραφείο μπορεί να επιλέξει τη δική του ζώνη.': ' για το γραφείο και τους χρήστες του.').'</p>', $tab));
         $s .= box(
             "Διεύθυνση και χρόνος",
             "<p>URL εγκατάστασης: <code>" .
                 e(config()["app_url"]) .
-                '</code></p><p>Ζώνη εμφάνισης: Europe/Athens · timestamps βάσης UTC.</p><p class="muted">Η μεταφορά URL γίνεται από το ιδιωτικό config και το deployment, ώστε να διατηρούνται σωστά οι σύνδεσμοι πρόσκλησης και οι συνεδρίες.</p>',
+                '</code></p><p>Ζώνη εμφάνισης: '.e(timezoneForScope($scope)).' · timestamps βάσης UTC.</p><p class="muted">Η μεταφορά URL γίνεται από το ιδιωτικό config και το deployment, ώστε να διατηρούνται σωστά οι σύνδεσμοι πρόσκλησης και οι συνεδρίες.</p>',
         );
     }
     if ($tab === "security") {
@@ -801,10 +809,10 @@ function mailSettingsPanel(string $scope): string
         $s .= box(
             "Τελευταίες δικές σας δοκιμές",
             table(
-                ["Καταχώριση (UTC)", "Παραλήπτης", "Αποτέλεσμα", "Πληροφορίες"],
+                ["Καταχώριση", "Παραλήπτης", "Αποτέλεσμα", "Πληροφορίες"],
                 array_map(
                     fn($r) => [
-                        e($r["created_at"]),
+                        e(uiDateTime($r["created_at"])),
                         e($r["recipient"]),
                         e(mailFeedbackTitle($r["status"])),
                         e(mailTestResult($r)["message"]),

@@ -2,9 +2,11 @@
 declare(strict_types=1);
 // One entry point, a private configuration directory, and tenant-aware services.
 namespace Talos;
-const VERSION = "1.1.0-preview.16";
+const VERSION = "1.1.0-preview.17";
 const ROOT = __DIR__ . "/..";
 require_once __DIR__ . "/Core.php";
+require_once __DIR__ . "/Locale.php";
+date_default_timezone_set("Europe/Athens");
 require_once __DIR__ . "/Policy.php";
 require_once __DIR__ . "/Mail.php";
 require_once __DIR__ . "/Settings.php";
@@ -96,6 +98,8 @@ function initWeb(): void
     ini_set("session.gc_divisor", "100");
     ini_set("session.gc_maxlifetime", (string) $sessionSeconds);
     session_start();
+    $timezoneUser = currentUser();
+    date_default_timezone_set(timezoneForScope($timezoneUser['office_id'] ?? 'platform'));
     header("Cache-Control: no-store");
     header("X-Content-Type-Options: nosniff");
     header("X-Frame-Options: DENY");
