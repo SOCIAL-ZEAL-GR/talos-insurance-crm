@@ -4,6 +4,8 @@ namespace Talos;
 /** All writes require POST + CSRF in the entry point, then permissions here. */
 function action(string $a): never
 {
+    if (in_array($a, ['workspace-start','workspace-stop','workspace-demo-create'], true)) workspaceAction($a);
+    workspaceGuardAction($a);
     $id = input("id", 32);
     $u = user();
     if ($u["kind"] === "office") {
@@ -578,6 +580,7 @@ function action(string $a): never
                 $id,
             );
             audit("payment.reported", $id);
+            flash('Η δήλωση πληρωμής υποβλήθηκε για έλεγχο από το γραφείο.');
             redirect("payments");
         case "payment-review":
             need("payments.approve");
@@ -868,6 +871,7 @@ function action(string $a): never
                 "updated_at" => now(),
             ]);
             audit("request.created");
+            flash('Το αίτημά σας καταχωρίστηκε. Θα δείτε την απάντηση του γραφείου εδώ.');
             redirect("requests");
         case "request-reply":
             need("requests.reply");
@@ -983,6 +987,7 @@ function action(string $a): never
                 $u["customer_id"],
             );
             audit("profile.preferences");
+            flash('Οι προτιμήσεις επικοινωνίας αποθηκεύτηκαν.');
             redirect("profile");
         case "acceptance-save":
             if (!isPortal()) {
@@ -1005,6 +1010,7 @@ function action(string $a): never
                 ],
             );
             audit("information.accepted");
+            flash('Καταγράφηκε η παραλαβή της ενημέρωσης του γραφείου.');
             redirect("acceptances");
         default:
             throw new \DomainException("Άγνωστη ενέργεια.");

@@ -31,4 +31,8 @@ check('portfolio comparison stays explicitly central and future',()=>{const r=ad
 check('office API help identifies per-office credentials',()=>assert.match(advice({role:'office',available:menu(['integrations'])},'WordPress API').text,/δικό του HTTPS/));
 check('permission denied contextual help never returns a route',()=>assert.equal(advice({role:'office',page:'analytics',available:{}},'Βοήθησέ με').link,null));
 
+check('platform demo help links to real test chooser',()=>{const r=advice({role:'platform',page:'workspaces',available:menu(['workspaces'])},'Βοήθησέ με');assert.equal(r.link.href,'index.php?page=workspaces');assert.match(r.text,/Demo πελάτης/);});
+check('demo help never grants a missing route',()=>assert.equal(advice({role:'platform',page:'workspaces',available:{}},'demo').link,null));
+check('insured payment page help explains review',()=>{const r=advice({role:'insured',page:'payments',available:menu(['payments'])},'Πώς λειτουργεί;');assert.equal(r.link.href,'index.php?page=payments');assert.match(r.text,/επιβεβαίωση από το γραφείο/);});
+check('insured bank help stays in personal payment methods',()=>assert.equal(advice({role:'insured',page:'methods',available:menu(['methods'])},'τράπεζες').link.href,'index.php?page=methods'));
 console.log('PASS total '+checks);

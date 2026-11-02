@@ -146,8 +146,8 @@ function uiPageNumber(int $total,int $size,int $requested): int
 }
 function uiPagination(string $page,int $total,int $size,int $number,array $state): string
 {
-    $bottom=in_array($page,['customers','policies','coverage','products','needs'],true);
-    $formId=$page==='customers'?'customer-list-filter':(in_array($page,['policies','coverage'],true)?'policy-list-filter':$page.'-list-filter');
+    $bottom=in_array($page,['customers','policies','coverage','products','needs'],true)||(isPortal()&&in_array($page,['files','payments'],true));
+    $formId=isPortal()?$page.'-list-filter':($page==='customers'?'customer-list-filter':(in_array($page,['policies','coverage'],true)?'policy-list-filter':$page.'-list-filter'));
     $pages=max(1,(int)ceil($total/$size));
     $number=uiPageNumber($total,$size,$number);
     $from=$total?($number-1)*$size+1:0;

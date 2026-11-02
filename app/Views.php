@@ -151,6 +151,10 @@ function badge(string $v): string
         e(
             [
                 "pending" => "Σε εκκρεμότητα",
+                "open" => "Ανοιχτό",
+                "answered" => "Απαντήθηκε",
+                "in_progress" => "Σε εξέλιξη",
+                "closed" => "Ολοκληρώθηκε",
                 "reported" => "Προς έλεγχο",
                 "paid" => "Επιβεβαιωμένο",
                 "partial" => "Μερική είσπραξη",
@@ -194,6 +198,7 @@ function nav(): array
             "overview",
             "analytics",
             "offices",
+            "workspaces",
             "users",
             "roles",
             "subscriptions",
@@ -320,7 +325,9 @@ function authView(string $page): void
 }
 function pageBody(string $page): string
 {
+    if (isPortal()) return clientPageBody($page);
     return match ($page) {
+        "workspaces" => workspaceTestsView(),
         "overview" => overviewView(),
         "analytics" => analyticsView(),
         "offices" => officesView(),
@@ -1400,6 +1407,7 @@ function permissionLabel(string $v): string
 {
     return [
         "view" => "Προβολή",
+        "test" => "Δοκιμή περιβάλλοντος χρήστη",
         "create" => "Δημιουργία",
         "edit" => "Επεξεργασία",
         "delete" => "Διαγραφή",

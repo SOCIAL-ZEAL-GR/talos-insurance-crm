@@ -20,6 +20,7 @@ def run(args,**kwargs):
  return r
 TODAY=run([PHP,'-r','date_default_timezone_set("Europe/Athens"); echo date("Y-m-d");']).stdout
 def check(label,condition=True):
+ if not condition:print('FAIL '+label,flush=True)
  assert condition,label;checks.append(label);print('PASS '+label,flush=True)
 def csrf(text):
  m=re.search(r'name="csrf" value="([^"]+)"',text);assert m,text[:500];return m.group(1)
@@ -728,6 +729,8 @@ try:
  binding_panel=owner.get(BASE+'?page=integrations&office='+ids['A']['office']).text
  check('platform shows source binding preflight issue','Απαιτείται αντιστοίχιση μεταφερμένου χαρτοφυλακίου' in binding_panel and orphan_prefix in binding_panel)
  sql("DELETE FROM customers WHERE office_id='"+ids['A']['office']+"' AND external_id='"+orphan_prefix+":LEGACY'")
+ from client_portal_checks import run_checks as client_portal_checks
+ client_portal_checks(BASE,login,post,csrf,sql,ids,check,session,run,PHP,APP)
  preview=ROOT.parent/'php-settings-preview';(preview/'assets').mkdir(parents=True,exist_ok=True)
  for scope,client,pages in [
    ('platform',owner,['overview','analytics','offices','users','roles','subscriptions','plans','usage','integrations','jobs','audit','backups','announcements','releases']),

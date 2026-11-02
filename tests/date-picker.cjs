@@ -18,4 +18,13 @@ check('calendar contains each day of November once', () => assert.equal(monthDay
 check('calendar crosses year boundary', () => assert.equal(iso(monthDays(2026, 1)[0]), '2025-12-29'));
 check('grid includes leap day', () => assert.equal(monthDays(2028, 2).filter(d => iso(d) === '2028-02-29').length, 1));
 check('all weeks have seven consecutive calendar days', () => { const days = monthDays(2026, 3); assert.equal(days.length, 42); for (let i = 1; i < days.length; i++) assert.equal(days[i] - days[i - 1], 86400000); });
+check('calendar can initialize newly replaced live-search results', () => {
+ const vm=require('node:vm'),fs=require('node:fs');let calls=0;
+ const document={querySelectorAll(){return [];},addEventListener(){}};
+ const window={addEventListener(){}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../public/assets/date-picker.js'),'utf8'),{document,window,Intl,Date});
+ assert.equal(typeof window.TalosDates.init,'function');
+ window.TalosDates.init({querySelectorAll(){calls++;return [];}});
+ assert.equal(calls,1);
+});
 console.log('PASS total ' + count);

@@ -246,8 +246,15 @@ function operationsAuditView(): string
 
 function operationsAssistantSuggestions(string $role,string $page): array
 {
-    if($role==='insured')return ['policies'=>'Πού βρίσκω τα συμβόλαιά μου;','requests'=>'Πώς στέλνω αίτημα στο γραφείο;','documents'=>'Πού είναι τα έγγραφά μου;'];
+    if($role==='insured')return match($page){
+        'payments','methods'=>['payments'=>'Πώς δηλώνω μια πληρωμή;','banks'=>'Πού βρίσκω τους τρόπους πληρωμής;','requests'=>'Πώς επικοινωνώ με το γραφείο;'],
+        'profile'=>['profile'=>'Πώς αλλάζω προτιμήσεις επικοινωνίας;','requests'=>'Πώς διορθώνω τα στοιχεία μου;'],
+        'acceptances'=>['acceptances'=>'Πώς επιβεβαιώνω την ενημέρωση;','requests'=>'Πώς ρωτάω το γραφείο;'],
+        'files'=>['documents'=>'Πώς κατεβάζω ένα έγγραφο;','requests'=>'Δεν βλέπω το έγγραφό μου, τι κάνω;'],
+        default=>['policies'=>'Πού βρίσκω τα συμβόλαιά μου;','requests'=>'Πώς στέλνω αίτημα στο γραφείο;','documents'=>'Πού είναι τα έγγραφά μου;'],
+    };
     $contexts=[
+        'workspaces'=>['workspaces'=>'Πώς δοκιμάζω το περιβάλλον πελάτη;'],
         'settings'=>['email'=>'Πού ρυθμίζω τον mail server;','timezone'=>'Πώς αλλάζω ζώνη ώρας;','banks'=>'Πού βάζω τράπεζες και IRIS;'],
         'imports'=>['imports'=>'Πώς συνδέω τον τελικό φάκελο;','integrations'=>'Πού αλλάζει η γέφυρα;','audit'=>'Πώς ελέγχω τι ενημερώθηκε;'],
         'integrations'=>['integrations'=>'Πώς συνδέεται το WordPress;','imports'=>'Πού βλέπω τους κανόνες BlueByte;','email'=>'Πού ρυθμίζω SMTP;'],

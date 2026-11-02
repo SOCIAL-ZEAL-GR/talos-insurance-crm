@@ -39,6 +39,7 @@
       if(periodsOpen)target().querySelector('.policy-hide-menu').open=true;
       if(focusName)target().querySelector('input[type=checkbox][name="'+focusName+'"]')?.focus();
       scope.TalosColumns?.init(target());
+      scope.TalosDates?.init(target());
       scope.lucide?.createIcons?.();
       if(tabs&&regionId==='policy-results')document.querySelector('.period-tabs')?.replaceWith(document.importNode(tabs,true));
       history.replaceState(null,'',url);

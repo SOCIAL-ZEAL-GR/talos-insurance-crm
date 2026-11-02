@@ -3,11 +3,12 @@
 (function (scope) {
   function topicFor(question) {
     const clean=question.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('el-GR');
+    if(/demo|δοκιμ.*περιβαλλον|περιβαλλον.*πελατ/.test(clean))return 'workspaces';
     return /ζωνη|ωρασ|timezone/.test(clean)?'timezone':/τραπεζ|iris/.test(clean)?'banks':/στατισ|αναλυτικ|αναλυση/.test(clean)?'analytics':/προιον|συγκρισ|ορουσ|οροι/.test(clean)?'products':/αναγκ/.test(clean)?'needs':/συνδρομ|αγορεσ|πακετο/.test(clean)?'subscriptions':/αιτημ|απαντω/.test(clean)?'requests':/ελλειψ|καταγραφ|ελεγχοι/.test(clean)?'audit':/wordpress|api|γεφυρ/.test(clean)?'integrations':/δικαιωμ|ρολο/.test(clean)?'roles':/αναθε|προσβασ.*φακελ/.test(clean)?'access':/ρυθμισ/.test(clean)&&!/smtp|mail|email/.test(clean)?'settings':/smtp|mail|email|προσκλ|αποστολ/.test(clean)?'email':/γραφει/.test(clean)?'offices':/χρηστ|ρολο|δικαιωμ/.test(clean)?'users':/εισαγωγ|import|συγχρον/.test(clean)?'imports':/ληξ|ανανεω/.test(clean)?'renewals':/εγγραφ|αρχει|φακελ|pdf/.test(clean)?'documents':/φιλτρ|ταξι|σελιδ|λιστ/.test(clean)?'filters':/πελατ/.test(clean)?'customers':/συμβολ/.test(clean)?'policies':'other';
   }
   function advice(context, question, topic='') {
     topic=topic||topicFor(question);
-    if(topic==='other')topic={settings:'settings',imports:'imports',analytics:'analytics',audit:'audit',products:'products',needs:'needs',integrations:'integrations',portal:'portal',users:'access',roles:'roles',requests:'requests',purchases:'subscriptions'}[context.page]||topic;
+    if(topic==='other')topic={workspaces:'workspaces',settings:'settings',imports:'imports',analytics:'analytics',audit:'audit',products:'products',needs:'needs',integrations:'integrations',portal:'portal',users:'access',roles:'roles',requests:'requests',purchases:'subscriptions',payments:'payments',methods:'banks',profile:'profile',acceptances:'acceptances'}[context.page]||topic;
     const role=context.role, available=context.available||{};
     let route='', text='';
     const common={
@@ -34,6 +35,7 @@
 
     if(role==='platform') {
       const recipes={
+        workspaces:['workspaces','Άνοιξε «Δοκιμή περιβαλλόντων», δημιούργησε το ανεξάρτητο demo και διάλεξε Demo πελάτης ή Demo γραφείο. Με «Επιστροφή στην πλατφόρμα» αλλάζεις επίπεδο. Η προβολή πραγματικών λογαριασμών είναι μόνο για ανάγνωση.'],
         offices:['offices','Στα «Ασφαλιστικά γραφεία» δημιούργησε γραφείο με επωνυμία, υπεύθυνο και ξεχωριστό email. Η ενεργοποίηση του υπευθύνου γίνεται με πρόσκληση.'],
         email:['settings','Στις «Ρυθμίσεις πλατφόρμας», καρτέλα Email, ρύθμισε το SMTP και αποθήκευσε. Στο staging πρόσθεσε το email δοκιμής στη λίστα επιτρεπόμενων παραληπτών πριν στείλεις δοκιμαστικό ή πρόσκληση.'],
         users:['users','Στους «Χρήστες & ρόλοι» διαχειρίζεσαι χρήστες της πλατφόρμας. Ο υπεύθυνος γραφείου δημιουργείται από τα «Ασφαλιστικά γραφεία».'],
@@ -49,6 +51,10 @@
     } else if(role==='insured') {
       const recipes={
         renewals:['policies','Στα «Τα συμβόλαιά μου» βλέπεις τις ημερομηνίες λήξης. Για ανανέωση επικοινώνησε με το γραφείο σου.'],
+        payments:['payments','Στις πληρωμές άνοιξε «Δήλωση πληρωμής & αποδεικτικό», συμπλήρωσε ποσό και ημερομηνία και ανέβασε PDF, JPG ή PNG. Η δήλωση περιμένει επιβεβαίωση από το γραφείο.'],
+        banks:['methods','Στους «Τρόπους πληρωμής» θα βρεις τις τράπεζες, το IRIS και τις οδηγίες που έχει δημοσιεύσει το γραφείο.'],
+        profile:['profile','Στα «Στοιχεία & προτιμήσεις» αλλάζεις κανάλι και συγκατάθεση επικοινωνίας. Για διόρθωση email ή τηλεφώνου στείλε αίτημα στο γραφείο.'],
+        acceptances:['acceptances','Άνοιξε «Ενημερώσεις & αποδοχές», διάβασε το κείμενο και επίλεξε επιβεβαίωση παραλαβής. Δεν αποτελεί υπογραφή ασφαλιστηρίου.'],
         policies:['policies','Άνοιξε «Τα συμβόλαιά μου» και διάλεξε το συμβόλαιο για τις πληροφορίες και τα κοινοποιημένα έγγραφά του.'],
         documents:['files','Στο «Ο φάκελός μου» εμφανίζονται μόνο τα έγγραφα που έχει κοινοποιήσει το γραφείο σε εσένα.'],
         requests:['requests','Από εδώ υποβάλλεις μήνυμα στο γραφείο και διαβάζεις την απάντησή του στην ίδια καρτέλα.'],

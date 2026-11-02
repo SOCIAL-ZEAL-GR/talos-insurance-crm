@@ -47,6 +47,7 @@ function login(string $mail, string $password): bool
     }
     q("DELETE FROM login_attempts WHERE fingerprint=?", [$fingerprint]);
     session_regenerate_id(true);
+    unset($_SESSION['workspace_test']);
     $_SESSION["user_id"] = $u["id"];
     $_SESSION["session_version"] = (int) $u["session_version"];
     $_SESSION["csrf"] = bin2hex(random_bytes(32));
@@ -410,6 +411,7 @@ function queueRenewalReminders(int $days = 10): int
 {
     $count = 0;
     foreach (rows('SELECT id FROM offices WHERE status=?', ['active']) as $office) {
+        if (workspaceIsDemoOffice($office['id'])) continue;
         $localNow = new \DateTimeImmutable('today', new \DateTimeZone(timezoneForScope($office['id'])));
         $officeToday = $localNow->format('Y-m-d');
         $target = $localNow->modify('+'.max(1, min(90, $days)).' days')->format('Y-m-d');

@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "version": "1.1.0-preview.20",
+  "http_database_checks": 532,
+  "new_client_context_checks": 54,
+  "php_unit_cases": 110,
+  "assistant_js_cases": 27,
+  "live_search_js_cases": 7,
+  "calendar_js_cases": 16,
+  "php_syntax_files": 34,
+  "scope": "Disposable local PHP/MariaDB and synthetic fixtures. No hosting deployment, external provider execution or browser visual verification.",
+  "verified": [
+    "Three actual permission scopes and return-to-platform control",
+    "Idempotent staging-only synthetic office and client, no shared password, no invitation or email",
+    "Client own policies and history, number search, actual pagination link, scoped PDFs",
+    "Client request and office reply persisted across effective-role switching",
+    "Receipt uploaded, pending review, then office confirmation and client updated balance",
+    "Read-only real accounts, CSRF rotation, assigned-folder scope, target and actor revocation",
+    "Production rejects demo creation and forces even existing demo to read-only",
+    "Same-origin assistant routes and dynamic calendar initialization after list replacement"
+  ]
+}

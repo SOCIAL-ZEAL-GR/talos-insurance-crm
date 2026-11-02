@@ -186,4 +186,5 @@ verify('WordPress probes reject private loopback and mapped addresses', !Talos\w
 verify('WordPress probes accept public addresses', Talos\wordpressPublicIp('8.8.8.8'));
 verify('assistant suggestions follow current settings page', isset(Talos\operationsAssistantSuggestions('office','settings')['email']) && !isset(Talos\operationsAssistantSuggestions('office','settings')['metric-expiry']));
 
+verify('client payment form labels have per-payment identities', Talos\clientUniqueFormIds('<label for="reported_on">Date</label><input id="reported_on" name="reported_on">','payment1')==='<label for="reported_on-payment1">Date</label><input id="reported_on-payment1" name="reported_on">');
 echo "PASS total " . $count . PHP_EOL;

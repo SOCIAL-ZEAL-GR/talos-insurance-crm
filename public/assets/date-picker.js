@@ -22,7 +22,12 @@
  const weekdays = ['Δε','Τρ','Τε','Πε','Πα','Σά','Κυ'];
  const fullDay = new Intl.DateTimeFormat('el-GR', { dateStyle: 'full', timeZone: 'UTC' });
  let active = null;
- for (const [index, input] of [...document.querySelectorAll('[data-european-date]')].entries()) {
+ let calendarSequence = 0;
+ function initCalendars(root = document) {
+ if (active && !active.control.isConnected) active.close(false);
+ for (const input of root.querySelectorAll('[data-european-date]:not([data-calendar-ready])')) {
+  input.dataset.calendarReady = '1';
+  const index = calendarSequence++;
   const control = input.parentElement, today = makeDate(...input.dataset.today.split('-').map(Number));
   const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'date-toggle';
   toggle.setAttribute('aria-label', 'Άνοιγμα ημερολογίου: ' + (document.querySelector('label[for="' + input.id + '"]')?.textContent || 'Ημερομηνία'));
@@ -102,6 +107,9 @@
   });
   control.addEventListener('focusout', event => { if (event.relatedTarget && !control.contains(event.relatedTarget)) close(false); });
  }
+ }
+ window.TalosDates = { init: initCalendars };
+ initCalendars();
  document.addEventListener('pointerdown', event => { if (active && !active.control.contains(event.target)) active.close(false); });
  window.addEventListener('resize', () => active?.close(false));
  window.addEventListener('scroll', event => { if (active && !active.popup.contains(event.target)) active.close(false); }, true);

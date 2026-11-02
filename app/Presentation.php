@@ -14,6 +14,7 @@ function uiIconFor(string $page): string
         "overview" => "layout-dashboard",
         "analytics" => "chart-no-axes-combined",
         "offices" => "building-2",
+        "workspaces" => "monitor-check",
         "users" => "users-round",
         "roles" => "key-round",
         "subscriptions" => "receipt",
@@ -83,6 +84,15 @@ function uiTitle(string $page): string
 }
 function uiDescription(string $page): string
 {
+    if (isPortal()) return [
+        'overview'=>'Ο προσωπικός σας ασφαλιστικός φάκελος, με μια ματιά.',
+        'policies'=>'Περίοδοι ασφάλισης, καλύψεις και κοινοποιημένα έγγραφα.',
+        'files'=>'Τα έγγραφα που έχει διαθέσει το γραφείο στον δικό σας φάκελο.',
+        'payments'=>'Καταχωρισμένα αιτήματα, δήλωση πληρωμής και επιβεβαίωση από το γραφείο.',
+        'requests'=>'Στείλτε ένα αίτημα και διαβάστε την απάντηση του γραφείου.',
+        'profile'=>'Τα στοιχεία σας και ο τρόπος επικοινωνίας που προτιμάτε.',
+        'acceptances'=>'Διαβάστε την ενημέρωση του γραφείου και επιβεβαιώστε την παραλαβή της.',
+    ][$page]??'Ο προσωπικός σας χώρος στο ασφαλιστικό γραφείο.';
     $common = [
         "customers" =>
             "Πελάτες, επικοινωνία, συμβόλαια και στοιχεία που χρειάζονται συμπλήρωση.",
@@ -184,6 +194,7 @@ function uiNavigation(): array
                 ["analytics"],
             ],
             ["offices", "Ασφαλιστικά γραφεία", "building-2", ["offices"]],
+            ["workspaces", "Δοκιμή περιβαλλόντων", "monitor-check", ["workspaces"]],
             ["users", "Χρήστες & ρόλοι", "users-round", ["users", "roles"]],
             [
                 "subscriptions",
@@ -460,7 +471,7 @@ function renderWorkspace(string $page, string $key, string $body): void
         "</h1><p>" .
         e(uiDescription($page)) .
         "</p></div></div>" .
-        $notice .
+        workspaceTestBanner() . $notice .
         uiSectionTabs($key) .
         $body .
         "</main>" . uiAssistant() . "<footer>TALOS · " .
@@ -477,6 +488,7 @@ function paymentMethodsView(): string
     $identity = setting("identity", officeId(), []);
     $accounts = setting("payment_accounts", officeId(), []);
     $s = "";
+    if (!empty($accounts['instructions'])) $s .= box('Οδηγίες γραφείου', '<p>'.nl2br(e($accounts['instructions'])).'</p>');
     foreach ($accounts["banks"] ?? [] as $b) {
         $s .= box(
             $b["name"],

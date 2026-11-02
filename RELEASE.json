@@ -1,13 +1,13 @@
 {
   "product": "TALOS PHP SQL",
-  "version": "1.1.0-preview.19",
+  "version": "1.1.0-preview.20",
   "based_on": "1.0.0-rc9",
   "release_status": "ui_preview_candidate",
   "backend": "PHP PDO MySQL",
   "runtime_node_required": false,
   "schema_change": false,
   "contains_real_customer_data": false,
-  "validation_file": "tests/OPERATIONS19_VALIDATION.json",
+  "validation_file": "tests/CLIENT_PORTAL20_VALIDATION.json",
   "deployment_status": "Not deployed to live PHP hosting",
   "assistant": "Rule-based same-origin database assistant and role-aware navigation; no external AI provider",
   "changes": [
@@ -49,9 +49,13 @@
     "Period analytics across accessible office content with paginated authorized detail and quality audit tabs",
     "Platform-visible editable BlueByte rules and active/inactive state, office-scoped before/after audit and copied-portfolio namespace preflight",
     "Per-office encrypted WordPress API settings and platform grants, current subscription summary and staff folder permissions",
-    "Page-context assistant suggestions, permission-aware routes and settings deep links"
+    "Page-context assistant suggestions, permission-aware routes and settings deep links",
+    "Platform administrator test chooser with actual office and insured identities, read-only real-account browsing and explicit return to platform",
+    "Staging-only isolated synthetic demo office and insured; persistent requests, receipt reporting and office confirmation workflow without invitations or email",
+    "Personal insured dashboard, policy cards and history filters, live-search paginated files and payments, versioned office information and contact preferences",
+    "Audited effective identity with real administrator attribution, target session revalidation and CSRF/session rotation on context changes"
   ],
   "distribution": "Cumulative staging update",
-  "installation_instructions": "docs/STAGING_UPDATE_19.el.txt",
+  "installation_instructions": "docs/STAGING_UPDATE_20.el.txt",
   "fresh_install_schema_included": false
 }

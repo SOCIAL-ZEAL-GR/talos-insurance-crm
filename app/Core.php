@@ -190,7 +190,7 @@ function checkCsrf(): void
         throw new \DomainException("Η φόρμα έληξε. Ανανεώστε τη σελίδα.");
     }
 }
-function currentUser(): ?array
+function authenticatedActor(): ?array
 {
     if (empty($_SESSION["user_id"])) {
         return null;
@@ -208,6 +208,15 @@ function currentUser(): ?array
         return null;
     }
     return $u;
+}
+function currentUser(): ?array
+{
+    $actor = authenticatedActor();
+    if (!$actor) {
+        unset($_SESSION['workspace_test']);
+        return null;
+    }
+    return workspaceEffectiveUser($actor);
 }
 function user(): array
 {
@@ -267,6 +276,7 @@ function catalog(): array
         "overview" => ["view"],
         "analytics" => ["view", "export"],
         "offices" => ["view", "create", "edit"],
+        "workspaces" => ["view", "test"],
         "users" => ["view", "create", "edit", "disable", "assign"],
         "roles" => ["view", "create", "edit", "delete"],
         "subscriptions" => ["view", "edit"],
@@ -386,9 +396,13 @@ function customerClause(string $column = "customer_id"): array
 function audit(string $action, ?string $id = null, array $details = []): void
 {
     $u = currentUser();
+    $actor = authenticatedActor();
+    if (!empty($_SESSION['workspace_test']) && $u && $actor) {
+        $details['workspace_test'] = ['effective_user_id'=>$u['id'], 'kind'=>$u['kind'], 'mode'=>workspaceDemoMode()?'demo':'read_only'];
+    }
     insert("audit_log", [
         "office_id" => $u["office_id"] ?? null,
-        "actor_id" => $u["id"] ?? null,
+        "actor_id" => $actor["id"] ?? null,
         "action" => $action,
         "entity_id" => $id,
         "details" => json_encode(
@@ -456,6 +470,7 @@ function labels(): array
 {
     return [
         "overview" => "Επισκόπηση",
+        "workspaces" => "Δοκιμή περιβαλλόντων",
         "analytics" => "Στατιστικά",
         "offices" => "Ασφαλιστικά γραφεία",
         "users" => "Χρήστες",
