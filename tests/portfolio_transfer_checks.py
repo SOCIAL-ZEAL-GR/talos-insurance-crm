@@ -60,5 +60,7 @@ def run_checks(PHP, APP, TMP, env, sql, run, mysql, ids, check):
     run([PHP, '-r', "$c=require getenv('TALOS_TRANSFER_TARGET');$c['environment']='production';file_put_contents(getenv('TALOS_TRANSFER_TARGET'),'<?php return '.var_export($c,true).';');"])
     prod = subprocess.run([PHP, str(tool), 'import', str(target_config), target_office, str(snapshot), 'apply'], env=env, capture_output=True)
     check('portfolio refuses a production target', prod.returncode != 0)
+    from portfolio_binding_checks import run_checks as binding_checks
+    binding_checks(PHP, APP, TMP, env, sql, run, target_sql, source_config, target_config, target_office, ids, check)
     sql("DELETE FROM coverages WHERE id='" + coverage + "'")
     sql("DELETE FROM policies WHERE id='" + old_policy + "'")
