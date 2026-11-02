@@ -44,10 +44,10 @@ function uiCustomerMissingSql(string $key): string
 }
 
 /** One query definition keeps CSV membership and ordering identical to the list. */
-function uiCustomerQuery(string $search, string $sort, string $missing): array
+function uiCustomerQuery(string $search, string $sort, string $missing, string $period = ''): array
 {
     [$cl,$args]=customerClause('c.id');
-    $where='c.office_id=?'.$cl.uiCustomerMissingSql($missing);
+    $where='c.office_id=?'.$cl.uiCustomerMissingSql($missing).customerPeriodSql($period);
     $params=[officeId(),...$args];
     if($search!==''){
         $where.=' AND (c.name LIKE ? OR c.email LIKE ? OR c.mobile LIKE ? OR c.phone LIKE ? OR c.city LIKE ? OR c.external_id LIKE ? OR c.id LIKE ?)';
@@ -77,7 +77,7 @@ function exportCustomersCsv(): never
     $scope=$_GET['scope']??'all';
     if(!is_string($scope)||!in_array($scope,['all','filtered','page'],true))throw new \DomainException('Μη έγκυρη επιλογή εξαγωγής.');
     [$size,$number,$search,$sort]=uiListFilter('customers');
-    [$where,$params,$order]=uiCustomerQuery($scope==='all'?'':$search,$scope==='all'?'name':$sort,$scope==='all'?'':uiCustomerMissingFilter());
+    [$where,$params,$order]=uiCustomerQuery($scope==='all'?'':$search,$scope==='all'?'name':$sort,$scope==='all'?'':uiCustomerMissingFilter(),$scope==='all'?'':customerPeriodFilter());
     $limit='';
     if($scope==='page'){
         $total=(int)q('SELECT COUNT(*) FROM customers c WHERE '.$where,$params)->fetchColumn();
@@ -125,7 +125,7 @@ function uiListFilter(string $page): array
     $options=uiSortOptions($page);
     $sort=(string)($_GET['sort']??($page==='customers'?'name':'expiry'));
     if (!isset($options[$sort])) $sort=array_key_first($options);
-    $live=in_array($page,['customers','policies'],true);
+    $live=in_array($page,['customers','policies','coverage'],true);
     $formId=$page==='customers'?'customer-list-filter':'policy-list-filter';
     $resultId=$page==='customers'?'customer-results':'policy-results';
     $extra='';
@@ -134,8 +134,9 @@ function uiListFilter(string $page): array
     }
     $form='<form method="get" class="filters tl-toolbar workspace-filters"'.($live?' id="'.$formId.'"':'').' data-auto-filter'.($live?' data-live-search data-results="'.$resultId.'"':'').'><input type="hidden" name="page" value="'.e($page).'">'.$extra.
         field('q','Αναζήτηση',$search).select('sort','Ταξινόμηση',$options,$sort).
-        ($page==='customers'?select('missing','Τι λείπει',uiCustomerMissingOptions(),uiCustomerMissingFilter()):($page==='policies'?'':select('size','Ανά σελίδα',[10=>10,20=>20,50=>50,100=>100],$size))).
+        ($page==='customers'?select('missing','Τι λείπει',uiCustomerMissingOptions(),uiCustomerMissingFilter()):(in_array($page,['policies','coverage'],true)?'':select('size','Ανά σελίδα',[10=>10,20=>20,50=>50,100=>100],$size))).
         '<button>Αναζήτηση</button><a class="tl-button filter-reset" href="'.e(url($page)).'">Καθαρισμός</a></form>';
+    if($page==='customers')$form=str_replace('<button>Αναζήτηση</button>',select('customer_period','Περίοδος συμβολαίων',customerPeriodOptions(),customerPeriodFilter()).'<button>Αναζήτηση</button>',$form);
     if($live) $form.='<p id="customer-search-status" class="live-search-status" role="status" aria-live="polite">Η λίστα ενημερώνεται καθώς γράφεις.</p>';
     return [$size,$number,$search,$sort,$form];
 }
@@ -145,8 +146,8 @@ function uiPageNumber(int $total,int $size,int $requested): int
 }
 function uiPagination(string $page,int $total,int $size,int $number,array $state): string
 {
-    $bottom=in_array($page,['customers','policies'],true);
-    $formId=$page==='customers'?'customer-list-filter':'policy-list-filter';
+    $bottom=in_array($page,['customers','policies','coverage','products','needs'],true);
+    $formId=$page==='customers'?'customer-list-filter':(in_array($page,['policies','coverage'],true)?'policy-list-filter':$page.'-list-filter');
     $pages=max(1,(int)ceil($total/$size));
     $number=uiPageNumber($total,$size,$number);
     $from=$total?($number-1)*$size+1:0;
@@ -229,11 +230,13 @@ function uiAssistant(): string
     $suggestions=$role==='platform'
         ? ['offices'=>'Πώς δημιουργώ γραφείο;','email'=>'Πώς ρυθμίζω το SMTP;','users'=>'Χρήστες & ρόλοι']
         : ($role==='insured'?['policies'=>'Τα συμβόλαιά μου','documents'=>'Ο φάκελός μου']:['metric-expiry'=>'Πόσα συμβόλαια λήγουν σε 10 μέρες;','metric-money'=>'Πόσα χρήματα αναμένω να εισπράξω μέσα στον μήνα;','customers'=>'Πού βρίσκω τους πελάτες;']);
+    $assistantPage=(string)($_GET['page']??'overview');
+    $suggestions=operationsAssistantSuggestions($role,$assistantPage);
     $scope=['platform'=>'admin πλατφόρμας','office'=>'γραφείο','insured'=>'ασφαλισμένος'][$role];
-    $s='<div class="talos-assistant" data-portal="'.(isPortal()?'1':'0').'" data-assistant-role="'.e($role).'" data-assistant-page="'.e((string)($_GET['page']??'overview')).'">';
+    $s='<div class="talos-assistant" data-assistant-routes="'.e(json_encode(operationsAssistantRoutes(),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)).'" data-portal="'.(isPortal()?'1':'0').'" data-assistant-role="'.e($role).'" data-assistant-page="'.e((string)($_GET['page']??'overview')).'">';
     $s.='<div class="assistant-nudge" id="assistant-nudge" role="status" hidden><button type="button" id="assistant-nudge-open">Μπορώ να βοηθήσω;</button><button type="button" id="assistant-nudge-close" aria-label="Απόκρυψη πρότασης βοήθειας">×</button></div>';
     $s.='<button type="button" class="assistant-launch" id="assistant-launch" aria-expanded="false" aria-controls="assistant-panel"><span class="assistant-character"><img src="'.e(basePath()).'/assets/assistant/talos-paperclip-3d.png" alt="" width="128" height="144"><svg class="assistant-eyelids" viewBox="0 0 1254 1254" aria-hidden="true"><defs><linearGradient id="talos-lid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4edf9"/><stop offset=".45" stop-color="#bcb3d0"/><stop offset=".7" stop-color="#77718e"/><stop offset="1" stop-color="#d8cbef"/></linearGradient></defs><g class="assistant-lid"><ellipse cx="600" cy="292" rx="76" ry="88" transform="rotate(25 600 292)" fill="url(#talos-lid)"/><path d="M537 306 Q592 350 665 313" fill="none" stroke="#655b82" stroke-width="8" stroke-linecap="round"/></g><g class="assistant-lid"><ellipse cx="790" cy="384" rx="72" ry="86" transform="rotate(25 790 384)" fill="url(#talos-lid)"/><path d="M731 397 Q784 433 846 405" fill="none" stroke="#655b82" stroke-width="8" stroke-linecap="round"/></g></svg></span><span class="assistant-sr">Βοηθός TALOS</span></button>';
     $s.='<section id="assistant-panel" class="assistant-panel" aria-label="Βοηθός TALOS" hidden><div class="assistant-heading"><div><strong>Πώς μπορώ να βοηθήσω;</strong><small>Οδηγός χρήσης εφαρμογής · στοιχεία βάσης · '.e($scope).'</small></div><button type="button" id="assistant-close" aria-label="Κλείσιμο βοηθού">×</button></div><div id="assistant-messages" class="assistant-messages" role="log" aria-live="polite"><p>Γεια σου! Βρίσκεσαι στον χώρο '.e($scope).'. Μπορώ να βρω στοιχεία από τη βάση που δικαιούσαι να βλέπεις και να σου δώσω έτοιμους συνδέσμους.</p></div><div class="assistant-suggestions">';
     foreach($suggestions as $topic=>$label) $s.='<button type="button" data-help-topic="'.e($topic).'">'.e($label).'</button>';
-    return $s.'</div><form id="assistant-form" data-endpoint="'.e(url("overview")).'">'.csrf().'<label for="assistant-question">Η ερώτησή σου</label><div><input id="assistant-question" maxlength="300" autocomplete="off" placeholder="π.χ. Πόσα συμβόλαια λήγουν σε 10 μέρες;"><button type="submit">Ρώτησε</button></div></form><small class="assistant-limit">Απαντήσεις από συγκεκριμένους κανόνες και τα προσβάσιμα στοιχεία της βάσης. Δεν αναλύει συμβόλαια ή καλύψεις με AI.</small></section></div>';
+    return $s.'</div><form id="assistant-form" data-endpoint="'.e(url("overview")).'">'.csrf().'<label for="assistant-question">Η ερώτησή σου</label><div><input id="assistant-question" maxlength="300" autocomplete="off" placeholder="Πώς μπορώ να βοηθήσω σε αυτή τη σελίδα;"><button type="submit">Ρώτησε</button></div></form><small class="assistant-limit">Απαντήσεις από συγκεκριμένους κανόνες και τα προσβάσιμα στοιχεία της βάσης. Δεν αναλύει συμβόλαια ή καλύψεις με AI.</small></section></div>';
 }

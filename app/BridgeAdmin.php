@@ -352,6 +352,7 @@ function bridgeAdminAction(string $action): never
             }
             transaction(function () use ($oid, $grant, $cfg, $cred) {
                 setSetting("bridge_access", $grant, $oid);
+                auditOfficeEvent($oid,"bridge.access.saved",["enabled"=>$grant["enabled"],"active"=>$grant["active"]]);
                 setSetting("drive_source", $cfg, $oid);
                 setSetting("drive_source_credentials", $cred, $oid);
                 audit("bridge.office.configured", $oid, [
@@ -517,6 +518,8 @@ function bridgeAdminPanel(): string
     if (!$office) {
         return $s;
     }
+    $s .= opsBridgeSummary($selected);
+    if(can('integrations.edit'))$s.=box('Επεξεργασία κανόνων BlueByte ανά γραφείο',form('bluebyte-rule-save','<input type="hidden" name="office_id" value="'.e($selected).'">'.blueByteFilterForm($selected,true).'<p>Η αποθήκευση αλλάζει τον κανόνα για την επόμενη αξιολόγηση. Δεν τρέχει import, δεν διαγράφει ιστορικό και δεν επανενεργοποιεί την αρχική εισαγωγή όταν έχει ήδη ολοκληρωθεί.</p>'));
     $grant = bridgeAccess($selected);
     $cfg = setting("drive_source", $selected, []) ?: [];
     $cred = setting("drive_source_credentials", $selected, []) ?: [];

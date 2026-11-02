@@ -170,6 +170,7 @@ function previewImport(string $raw): string
 function previewImportForOffice(string $raw, string $oid): string
 {
     $v = validateExport($raw);
+    assertBridgeSourceBinding($oid, (string)$v['data']['source_id'], isset($v['data']['bluebyte']));
     if (isset($v["data"]["bluebyte"])) {
         blueByteHistoryPath($oid, $v["data"]["bluebyte"]);
     }
@@ -300,6 +301,7 @@ function applyImportForOffice(
             throw new \DomainException("Το import δεν είναι έτοιμο.");
         }
         $v = validateExport($r["payload"]);
+        assertBridgeSourceBinding($oid, (string)$v['data']['source_id'], isset($v['data']['bluebyte']));
         if (importDecision($s, $v) !== "ready") {
             throw new \DomainException(
                 "Το σημείο συγχρονισμού άλλαξε. Κάντε νέα προεπισκόπηση.",

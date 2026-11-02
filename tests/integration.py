@@ -608,6 +608,126 @@ try:
  check('European policy date stores ISO in SQL',sql("SELECT expires_on FROM policies WHERE id='"+ids['A']['policy']+"'")==datetime.datetime.strptime(money_data['expires_on'],'%d/%m/%Y').date().isoformat())
  post(owner,'settings-section-save',{'section':'localization','return_tab':'general','timezone':'Europe/Athens'})
  post(a,'settings-section-save',{'section':'localization','return_tab':'general','timezone':'Europe/Athens'})
+ # Office operations: searchable lists, aggregate analytics, audit quality and isolated connections.
+ post(a,'product-save',{'name':'OPS Product Alpha','insurer':'OPS Insurance','branch':'Πυρός','description':'OPS documented product'})
+ product_id=sql("SELECT id FROM products WHERE office_id='"+ids['A']['office']+"' AND name='OPS Product Alpha'")
+ post(a,'product-save',{'id':product_id,'name':'OPS Product Updated','insurer':'OPS Insurance','branch':'Πυρός','description':'OPS documented product edited'})
+ check('products can be created and updated without duplication',sql("SELECT COUNT(*) FROM products WHERE office_id='"+ids['A']['office']+"' AND name LIKE 'OPS Product%'")=='1')
+ products_html=a.get(BASE+'?page=products&q=OPS+Product').text
+ check('product search uses live region and bottom size control','id="products-results"' in products_html and 'OPS Product Updated' in products_html and 'form="products-list-filter" name="size"' in products_html)
+ check('product search matches descriptions','OPS Product Updated' in a.get(BASE+'?page=products&q=documented').text)
+ check('product search excludes nonmatching rows','OPS Product Updated' not in a.get(BASE+'?page=products&q=NoSuchProductXYZ').text)
+ post(b,'product-save',{'id':product_id,'name':'FOREIGN MUTATION'})
+ check('product edit is scoped to its office',sql("SELECT name FROM products WHERE id='"+product_id+"'")=='OPS Product Updated')
+ post(a,'needs-save',{'customer_id':ids['A']['customer'],'finding':'OPS Need finding','next_action':'OPS Call','due_on':'15/11/2026','status':'open'})
+ need_id=sql("SELECT id FROM needs WHERE office_id='"+ids['A']['office']+"' AND finding='OPS Need finding'")
+ post(a,'needs-save',{'id':need_id,'customer_id':ids['A']['customer'],'finding':'OPS Need finding','next_action':'OPS Review','due_on':'16/11/2026','status':'in_progress'})
+ check('needs edit preserves record and changes status and date',sql("SELECT CONCAT(status,':',due_on) FROM needs WHERE id='"+need_id+"'")=='in_progress:2026-11-16')
+ needs_html=a.get(BASE+'?page=needs&q=OPS&status=in_progress').text
+ check('needs search and status filter are functional','OPS Need finding' in needs_html and 'id="needs-results"' in needs_html)
+ check('needs status filter excludes other states','OPS Need finding' not in a.get(BASE+'?page=needs&q=OPS&status=closed').text)
+ post(b,'needs-save',{'id':need_id,'customer_id':ids['B']['customer'],'finding':'FOREIGN NEED'})
+ check('need edit cannot move a foreign office record',sql("SELECT finding FROM needs WHERE id='"+need_id+"'")=='OPS Need finding')
+ sql("INSERT INTO coverages(id,policy_id,label,terms) VALUES(REPLACE(UUID(),'-',''),'"+ids['A']['policy']+"','OPS Coverage Fixture','OPS Unique Terms')")
+ coverage_html=a.get(BASE+'?page=coverage&q=OPS+Unique+Terms').text
+ check('coverage search uses coverage terms and live result section','id="policy-results"' in coverage_html and '1–1 από 1 εγγραφές' in coverage_html)
+ check('portfolio products come from policies','Προϊόντα χαρτοφυλακίου' in a.get(BASE+'?page=products&tab=portfolio').text and 'SOURCE-TEST' in a.get(BASE+'?page=products&tab=portfolio').text)
+ check('customer period selector exists','name="customer_period"' in a.get(BASE+'?page=customers').text)
+ current_customers=customer_csv('scope=filtered&customer_period=current')
+ check('filtered customer CSV applies current policy period',len(current_customers)==int(sql("SELECT COUNT(*) FROM customers c WHERE c.office_id='"+ids['A']['office']+"' AND EXISTS(SELECT 1 FROM policies p WHERE p.customer_id=c.id AND p.office_id=c.office_id AND p.management<>'cancelled' AND p.starts_on<='"+TODAY+"' AND p.expires_on>='"+TODAY+"')")))
+ check('all-accessible customer CSV bypasses period selection',len(customer_csv('scope=all&customer_period=none'))==int(sql("SELECT COUNT(*) FROM customers WHERE office_id='"+ids['A']['office']+"'")))
+ for dataset in ['policies','payments','receipts','customers','coverages','documents','needs','requests','notes','products','imports','audit','acceptances']:
+  analytics=a.get(BASE+'?page=analytics&range=custom&from=01%2F01%2F2000&to=01%2F01%2F2001&details=1&dataset='+dataset)
+  check('analytics detail dataset '+dataset,analytics.status_code==200 and 'Κωδικός ελέγχου:' not in analytics.text and 'name="dataset"' in analytics.text)
+ full_analytics=a.get(BASE+'?page=analytics&range=ytd&details=1&dataset=products').text
+ check('analytics contains recorded product detail and all category counts','OPS Product Updated' in full_analytics and 'Εκτελέσεις εισαγωγών' in full_analytics and 'Νέες καταγραφές αναγκών' in full_analytics)
+ restricted_analytics=reader.get(BASE+'?page=analytics&range=ytd&details=1&dataset=payments').text
+ check('analytics does not expose unauthorized payment detail selector','value="payments"' not in restricted_analytics and 'Hidden Customer' not in restricted_analytics)
+ for tab in ['events','customers','policies','renewals','sync']:
+  result=a.get(BASE+'?page=audit&tab='+tab)
+  check('audit tab '+tab,result.status_code==200 and 'Κωδικός ελέγχου:' not in result.text)
+ check('audit customer missing email filter matches source records','Pagination 00' in a.get(BASE+'?page=audit&tab=customers&missing=email&q=Pagination').text)
+ check('portal explains staff and insured access separately','Χρήστες → Επεξεργασία → Πρόσβαση σε φακέλους' in a.get(BASE+'?page=portal').text)
+ user_edit=a.get(BASE+'?page=users&id='+sql("SELECT id FROM users WHERE email='reader@example.test'")).text
+ check('folder access assignment has searchable preserved checkboxes','data-folder-search' in user_edit and 'data-folder-options' in user_edit)
+ check('requests explain purpose and communication channel','αιτήματα' in a.get(BASE+'?page=requests').text and 'δεν αποστέλλεται αυτόματα email' in a.get(BASE+'?page=requests').text)
+ subscription_end=sql("SELECT COALESCE(subscription_end,'') FROM offices WHERE id='"+ids['A']['office']+"'")
+ subscription_html=a.get(BASE+'?page=purchases').text
+ check('subscription shows actual assigned state','Η συνδρομή του γραφείου' in subscription_html and (subscription_end.split('-')[::-1] and '/'.join(subscription_end.split('-')[::-1]) in subscription_html if subscription_end else 'Χωρίς ημερομηνία λήξης' in subscription_html))
+ rules={'office_id':ids['A']['office'],'bb_mode':'active_policy','bb_field':'Group2','bb_value':'TALOS','bb_future':'1','bb_period_from':'01/01/2026','bb_period_to':'31/12/2026'}
+ rule_import_count=sql("SELECT COUNT(*) FROM import_runs WHERE office_id='"+ids['A']['office']+"'")
+ post(owner,'bluebyte-rule-save',rules,page='integrations')
+ check('saving a bridge rule does not execute an import',sql("SELECT COUNT(*) FROM import_runs WHERE office_id='"+ids['A']['office']+"'")==rule_import_count)
+ check('platform edits office BlueByte rule independently',sql("SELECT JSON_UNQUOTE(JSON_EXTRACT(value,'$.mode')) FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='bluebyte_contact_filter'")=='active_policy')
+ rule_before=sql("SELECT value FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='bluebyte_contact_filter'")
+ post(a,'bluebyte-rule-save',{**rules,'bb_mode':'source_tag'},page='integrations')
+ check('office cannot use platform rule mutation',sql("SELECT value FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='bluebyte_contact_filter'")==rule_before)
+ post(owner,'bluebyte-rule-save',{**rules,'bb_period_from':'31/12/2026','bb_period_to':'01/01/2026'},page='integrations')
+ check('invalid rule interval leaves settings intact',sql("SELECT value FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='bluebyte_contact_filter'")==rule_before)
+ check('rule changes are visible in office audit',sql("SELECT COUNT(*) FROM audit_log WHERE office_id='"+ids['A']['office']+"' AND action='bridge.rules.saved'")=='1')
+ rule_panel=owner.get(BASE+'?page=integrations&office='+ids['A']['office']).text
+ check('platform bridge exposes rules and active inactive states','Επεξεργασία κανόνων BlueByte ανά γραφείο' in rule_panel and 'name="bb_period_from"' in rule_panel and 'Ανενεργή' in rule_panel)
+ post(owner,'wordpress-grant-save',{'office_id':ids['A']['office'],'enabled':'1'},page='integrations')
+ wp_secret='SYNTHETIC-WP-APP-PASSWORD-123456'
+ post(a,'wordpress-save',{'wordpress_url':'https://office.example.test','wordpress_username':'office-api','wordpress_password':wp_secret},page='integrations')
+ wp_stored=sql("SELECT value FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='wordpress_connection'")
+ wp_html=a.get(BASE+'?page=integrations').text
+ check('WordPress secret is encrypted and never rendered',wp_secret not in wp_stored and wp_secret not in wp_html and 'office-api' in wp_html)
+ check('WordPress connection is isolated from other office','office-api' not in b.get(BASE+'?page=integrations').text)
+ post(b,'wordpress-save',{'wordpress_url':'https://foreign.example.test','wordpress_username':'blocked','wordpress_password':wp_secret},page='integrations')
+ check('WordPress setup requires a platform grant',sql("SELECT COUNT(*) FROM settings WHERE scope_id='"+ids['B']['office']+"' AND name='wordpress_connection'")=='0')
+ post(a,'wordpress-save',{'wordpress_url':'http://office.example.test','wordpress_username':'office-api','wordpress_password':wp_secret},page='integrations')
+ check('insecure WordPress URL cannot overwrite credentials',sql("SELECT value FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='wordpress_connection'")==wp_stored)
+ own_payment=sql("SELECT id FROM payments WHERE office_id='"+ids['A']['office']+"' ORDER BY id LIMIT 1")
+ payment_drilldown=a.get(BASE+'?page=payments&id='+own_payment)
+ check('analytics payment links open one scoped payment',payment_drilldown.status_code==200 and 'Κωδικός ελέγχου:' not in payment_drilldown.text)
+ foreign_drilldown=b.get(BASE+'?page=payments&id='+own_payment)
+ check('payment drilldown cannot cross office boundaries',foreign_drilldown.status_code==403)
+ settings_assistant=a.get(BASE+'?page=settings&tab=email').text.split('class="talos-assistant"',1)[1]
+ check('settings assistant suggests SMTP and has role-checked routes','data-help-topic="email"' in settings_assistant and 'data-help-topic="metric-expiry"' not in settings_assistant and 'data-assistant-routes=' in settings_assistant)
+ # End-to-end office settings and staff assignment use the real POST handlers.
+ other_identity=sql("SELECT COUNT(*) FROM settings WHERE scope_id='"+ids['B']['office']+"' AND name='identity'")
+ post(a,'settings-section-save',{'section':'identity','return_tab':'general','name':'OPS Office Identity','support_email':'officea@example.test','phone':'2100000000','address':'Synthetic address','tax_id':'000000000'},page='settings&tab=general')
+ check('office identity settings persist in correct scope',sql("SELECT JSON_UNQUOTE(JSON_EXTRACT(value,'$.name')) FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='identity'")=='OPS Office Identity' and sql("SELECT COUNT(*) FROM settings WHERE scope_id='"+ids['B']['office']+"' AND name='identity'")==other_identity)
+ post(a,'settings-section-save',{'section':'office-payments','return_tab':'payments','bank_name[]':['Synthetic bank'],'bank_iban[]':['GB82WEST12345698765432'],'bank_beneficiary[]':['Synthetic beneficiary'],'iris':'synthetic-iris','instructions':'Fixture instructions'},page='settings&tab=payments')
+ accounts_before=sql("SELECT value FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='payment_accounts'")
+ check('office bank and IRIS settings save and reload','Synthetic bank' in a.get(BASE+'?page=settings&tab=payments').text and 'synthetic-iris' in accounts_before)
+ post(a,'settings-section-save',{'section':'office-payments','return_tab':'payments','bank_name[]':['Invalid bank'],'bank_iban[]':['INVALID'],'bank_beneficiary[]':['Fixture']},page='settings&tab=payments')
+ check('invalid IBAN does not overwrite office payment settings',sql("SELECT value FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='payment_accounts'")==accounts_before)
+ post(a,'role-save',{'name':'OPS Staff Reader','permissions[]':['customers.view','overview.view']},page='roles')
+ staff_role=sql("SELECT id FROM roles WHERE office_id='"+ids['A']['office']+"' AND name='OPS Staff Reader'")
+ post(a,'user-save',{'name':'OPS Staff','email':'ops-staff@example.test','role_id':staff_role},page='users')
+ staff_id=sql("SELECT id FROM users WHERE email='ops-staff@example.test'")
+ check('staff user has the assigned office role',sql("SELECT role_id FROM users WHERE id='"+staff_id+"'")==staff_role)
+ post(a,'folder-access',{'id':staff_id,'customers[]':[ids['A']['customer']]},page='users&id='+staff_id)
+ check('folder assignment handler restricts staff to selected customer',sql("SELECT folders_all FROM users WHERE id='"+staff_id+"'")=='0' and sql("SELECT customer_id FROM user_customers WHERE user_id='"+staff_id+"'")==ids['A']['customer'])
+ post(reader,'folder-access',{'id':staff_id,'folders_all':'1'},page='customers')
+ check('read-only staff cannot grant folder access',sql("SELECT folders_all FROM users WHERE id='"+staff_id+"'")=='0')
+ post(insured,'request-create',{'topic':'OPS Portal Request','body':'OPS Portal Message'},page='requests')
+ request_id=sql("SELECT id FROM requests WHERE office_id='"+ids['A']['office']+"' AND topic='OPS Portal Request'")
+ post(a,'request-reply',{'id':request_id,'reply':'OPS Office Answer'},page='requests')
+ check('office reply appears in insured request thread','OPS Office Answer' in insured.get(BASE+'?page=requests&q=OPS').text and sql("SELECT status FROM requests WHERE id='"+request_id+"'")=='answered')
+ post(b,'request-reply',{'id':request_id,'reply':'FOREIGN REPLY'},page='requests')
+ check('request reply is isolated to the office',sql("SELECT reply FROM requests WHERE id='"+request_id+"'")=='OPS Office Answer')
+ wp_cipher_before=sql("SELECT JSON_UNQUOTE(JSON_EXTRACT(value,'$.password')) FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='wordpress_connection'")
+ post(a,'wordpress-save',{'wordpress_url':'https://office.example.test','wordpress_username':'office-api','wordpress_password':''},page='integrations')
+ check('blank WordPress password preserves encrypted secret for same site',sql("SELECT JSON_UNQUOTE(JSON_EXTRACT(value,'$.password')) FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='wordpress_connection'")==wp_cipher_before)
+ post(owner,'wordpress-grant-save',{'office_id':ids['A']['office']},page='integrations')
+ post(a,'wordpress-save',{'wordpress_url':'https://changed.example.test','wordpress_username':'office-api','wordpress_password':wp_secret},page='integrations')
+ check('revoked platform grant blocks office API configuration',sql("SELECT JSON_UNQUOTE(JSON_EXTRACT(value,'$.url')) FROM settings WHERE scope_id='"+ids['A']['office']+"' AND name='wordpress_connection'")=='https://office.example.test')
+ post(owner,'wordpress-grant-save',{'office_id':ids['A']['office'],'enabled':'1'},page='integrations')
+ # A transferred portfolio must not be silently reimported under a new source namespace.
+ orphan_prefix='cafe1234'*4
+ sql("INSERT INTO customers(id,office_id,external_id,name,created_at,updated_at) VALUES(REPLACE(UUID(),'-',''),'"+ids['A']['office']+"','"+orphan_prefix+":LEGACY','OPS Copied Customer',UTC_TIMESTAMP(),UTC_TIMESTAMP())")
+ copied_before=sql("SELECT COUNT(*) FROM customers WHERE office_id='"+ids['A']['office']+"'")
+ sources_before=sql("SELECT COUNT(*) FROM import_sources WHERE office_id='"+ids['A']['office']+"'")
+ copied_payload={'schema_version':'talos.export.v1','source_id':'OPS-Copied-Native','generated_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'customers':[{'external_id':'LEGACY','full_name':'OPS Copied Customer'}],'policies':[],'coverages':[]}
+ binding_code='require $argv[1]."/app/bootstrap.php";$oid=$argv[2];$old=Talos\\bridgeAccess($oid);$g=$old;$g["active"]="bluebyte_backup";$g["source_id"]="OPS-Copied-Native";Talos\\setSetting("bridge_access",$g,$oid);try{Talos\\previewImportForOffice($argv[3],$oid);echo "UNEXPECTED";}catch(DomainException $e){echo $e->getMessage();}finally{Talos\\setSetting("bridge_access",$old,$oid);}'
+ binding_result=run([PHP,'-r',binding_code,str(APP),ids['A']['office'],json.dumps(copied_payload)]).stdout
+ check('unbound transferred portfolio blocks native preview before mutation','μεταφερμένο πελατολόγιο' in binding_result and sql("SELECT COUNT(*) FROM customers WHERE office_id='"+ids['A']['office']+"'")==copied_before and sql("SELECT COUNT(*) FROM import_sources WHERE office_id='"+ids['A']['office']+"'")==sources_before)
+ binding_panel=owner.get(BASE+'?page=integrations&office='+ids['A']['office']).text
+ check('platform shows source binding preflight issue','Απαιτείται αντιστοίχιση μεταφερμένου χαρτοφυλακίου' in binding_panel and orphan_prefix in binding_panel)
+ sql("DELETE FROM customers WHERE office_id='"+ids['A']['office']+"' AND external_id='"+orphan_prefix+":LEGACY'")
  preview=ROOT.parent/'php-settings-preview';(preview/'assets').mkdir(parents=True,exist_ok=True)
  for scope,client,pages in [
    ('platform',owner,['overview','analytics','offices','users','roles','subscriptions','plans','usage','integrations','jobs','audit','backups','announcements','releases']),

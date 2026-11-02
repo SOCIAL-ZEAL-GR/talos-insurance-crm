@@ -331,3 +331,10 @@
 #talos-panel-preview .list-tool-menu[open]>summary::before{transform:rotate(90deg)}
 #talos-panel-preview .list-tool-menu.column-settings>.tick{margin:6px 12px 12px}
 @media(max-width:650px){#talos-panel-preview form.workspace-filters>.tl-field>input,#talos-panel-preview form.workspace-filters>.tl-field>select,#talos-panel-preview form.workspace-filters .branch-picker>summary{font-size:16px}}
+
+/* Shared list actions and office operations. */
+#talos-panel-preview .workspace-filters>.policy-filter-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#talos-panel-preview .analytics-controls{justify-content:flex-start;padding:0;gap:12px;margin-bottom:14px}
+#talos-panel-preview .analytics-controls .tick{margin:0;min-height:42px}
+#talos-panel-preview .folder-access-options{max-height:420px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px;margin:12px 0;padding:10px;border:1px solid var(--tl-line);border-radius:7px}
+#talos-panel-preview .folder-access-options>.tick{margin:5px;align-items:flex-start;word-break:break-word}

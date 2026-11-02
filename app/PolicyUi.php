@@ -35,6 +35,7 @@ function uiPolicyQuery(string $page,string $search,string $sort,?array $query=nu
     if ($search !== "") {
         $where .= " AND (p.title LIKE ? OR p.number LIKE ? OR c.name LIKE ?)";
         $params = [...$params, ...array_fill(0, 3, "%" . $search . "%")];
+        if($page==='coverage'){$where=substr($where,0,-1).' OR EXISTS (SELECT 1 FROM coverages cv WHERE cv.policy_id=p.id AND (cv.label LIKE ? OR cv.terms LIKE ?)))';$params=[...$params,'%'.$search.'%','%'.$search.'%'];}
     }
     foreach (
         ["branch" => "Κλάδος", "insurer" => "Ασφαλιστική"]

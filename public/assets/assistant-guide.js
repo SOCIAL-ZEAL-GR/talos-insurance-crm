@@ -3,12 +3,35 @@
 (function (scope) {
   function topicFor(question) {
     const clean=question.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('el-GR');
-    return /smtp|mail|email|προσκλ|αποστολ/.test(clean)?'email':/γραφει/.test(clean)?'offices':/χρηστ|ρολο|δικαιωμ/.test(clean)?'users':/εισαγωγ|import|συγχρον/.test(clean)?'imports':/ληξ|ανανεω/.test(clean)?'renewals':/εγγραφ|αρχει|φακελ|pdf/.test(clean)?'documents':/φιλτρ|ταξι|σελιδ|λιστ/.test(clean)?'filters':/πελατ/.test(clean)?'customers':/συμβολ/.test(clean)?'policies':'other';
+    return /ζωνη|ωρασ|timezone/.test(clean)?'timezone':/τραπεζ|iris/.test(clean)?'banks':/στατισ|αναλυτικ|αναλυση/.test(clean)?'analytics':/προιον|συγκρισ|ορουσ|οροι/.test(clean)?'products':/αναγκ/.test(clean)?'needs':/συνδρομ|αγορεσ|πακετο/.test(clean)?'subscriptions':/αιτημ|απαντω/.test(clean)?'requests':/ελλειψ|καταγραφ|ελεγχοι/.test(clean)?'audit':/wordpress|api|γεφυρ/.test(clean)?'integrations':/δικαιωμ|ρολο/.test(clean)?'roles':/αναθε|προσβασ.*φακελ/.test(clean)?'access':/ρυθμισ/.test(clean)&&!/smtp|mail|email/.test(clean)?'settings':/smtp|mail|email|προσκλ|αποστολ/.test(clean)?'email':/γραφει/.test(clean)?'offices':/χρηστ|ρολο|δικαιωμ/.test(clean)?'users':/εισαγωγ|import|συγχρον/.test(clean)?'imports':/ληξ|ανανεω/.test(clean)?'renewals':/εγγραφ|αρχει|φακελ|pdf/.test(clean)?'documents':/φιλτρ|ταξι|σελιδ|λιστ/.test(clean)?'filters':/πελατ/.test(clean)?'customers':/συμβολ/.test(clean)?'policies':'other';
   }
   function advice(context, question, topic='') {
     topic=topic||topicFor(question);
+    if(topic==='other')topic={settings:'settings',imports:'imports',analytics:'analytics',audit:'audit',products:'products',needs:'needs',integrations:'integrations',portal:'portal',users:'access',roles:'roles',requests:'requests',purchases:'subscriptions'}[context.page]||topic;
     const role=context.role, available=context.available||{};
     let route='', text='';
+    const common={
+      settings:['settings',role==='platform'?'Στις Ρυθμίσεις πλατφόρμας διαχειρίζεσαι γενικά στοιχεία, ασφάλεια, SMTP, εγγραφές και χρεώσεις.':'Στις Ρυθμίσεις γραφείου έχεις Στοιχεία γραφείου, Τράπεζες & IRIS, Επικοινωνία & email και Πύλη. Άνοιξε την αντίστοιχη καρτέλα.'],
+      timezone:['settings','Στα γενικά στοιχεία των Ρυθμίσεων υπάρχει Ημερομηνίες και ζώνη ώρας. Επίλεξε π.χ. Europe/Athens και αποθήκευσε.','general'],
+      banks:['settings','Στις Ρυθμίσεις γραφείου → Τράπεζες & IRIS συμπληρώνεις έως πέντε λογαριασμούς, δικαιούχο, IBAN και στοιχεία IRIS. Αποθήκευσε τη φόρμα.','payments'],
+      analytics:['analytics','Επίλεξε διάστημα ή Προσαρμοσμένο και Από/Έως. Διάλεξε Αναλυτικό περιεχόμενο και ενεργοποίησε Εμφάνιση αναλυτικών εγγραφών. Ο πίνακας περιεχομένου μετρά όλες τις προσβάσιμες εγγραφές της περιόδου.'],
+      audit:['audit','Στις Καταγραφές & έλεγχοι υπάρχουν καρτέλες για ιστορικό, ελλείψεις πελατών, ελλείψεις συμβολαίων, λήξεις και ενημερώσεις γέφυρας. Εμφανίζονται μόνο τα δεδομένα που δικαιούσαι να βλέπεις.'],
+      products:['products','Ο Κατάλογος προϊόντων είναι οι καταχωρίσεις του γραφείου. Τα Προϊόντα χαρτοφυλακίου προκύπτουν από τις ασφαλιστικές και τους κλάδους των συμβολαίων. Η σύγκριση πλήρων όρων με AI θα λειτουργεί κεντρικά στην πλατφόρμα.','portfolio'],
+      needs:['needs','Καταχώρισε πελάτη, διαπίστωση, επόμενη ενέργεια και προθεσμία. Από Επεξεργασία αλλάζεις κατάσταση σε Σε εξέλιξη ή Ολοκληρωμένη. Δεν βγαίνει αυτόματο συμπέρασμα ασφαλιστικής επάρκειας.'],
+      integrations:['integrations',role==='platform'?'Επίλεξε γραφείο στις Συνδέσεις & API. Βλέπεις άδειες ενεργών γεφυρών, φάκελο Drive, κανόνες BlueByte και ξεχωριστή έγκριση WordPress. Η αποθήκευση κανόνα δεν εκτελεί συγχρονισμό.':'Η πλατφόρμα εγκρίνει τη γέφυρα και τη σύνδεση WordPress. Κάθε γραφείο αποθηκεύει το δικό του HTTPS site, χρήστη και Application Password και πατά Έλεγχος API. Για Drive άνοιξε Εισαγωγές & συγχρονισμοί.'],
+      portal:['portal','Διάλεξε ασφαλισμένο και πάτησε Πρόσκληση. Θα ορίσει δικό του κωδικό στην υπάρχουσα καρτέλα. Η πρόσκληση χρειάζεται ρυθμισμένο SMTP πλατφόρμας. Τα έγγραφα εμφανίζονται μόνο όταν κοινοποιηθούν.'],
+      access:['users','Στους Χρήστες άνοιξε Επεξεργασία του συνεργάτη. Στην Πρόσβαση σε φακέλους επίλεξε Όλοι οι πελάτες ή συγκεκριμένες καρτέλες. Η διαχείριση απαιτεί πλήρη πρόσβαση και τα αντίστοιχα δικαιώματα. Δεν περιορίζεις τον δικό σου λογαριασμό.'],
+      roles:['roles','Δημιούργησε ή επεξεργάσου ρόλο, επέλεξε ενότητες και ενέργειες, αποθήκευσε και ανάθεσέ τον στον χρήστη. Τα δικαιώματα ρόλου και οι φάκελοι πελατών ελέγχονται μαζί.'],
+      requests:['requests','Τα αιτήματα είναι μηνύματα ασφαλισμένων από την πύλη τους. Το γραφείο βλέπει τον πελάτη, απαντά και η κατάσταση γίνεται Απαντημένο. Η απάντηση μένει στο TALOS και δεν στέλνει αυτόματα email.'],
+      subscriptions:[role==='platform'?'plans':'purchases',role==='platform'?'Στα Πακέτα δημιουργείς συνδρομές και ενεργές ενότητες. Από τα Ασφαλιστικά γραφεία αναθέτεις το πακέτο και τη διάρκεια.':'Η Συνδρομή & αγορές δείχνει το τρέχον πακέτο, διάρκεια, ενότητες και περιοδική χρέωση. Η δημιουργία και ανάθεση πακέτων γίνεται από την πλατφόρμα. Χωρίς λήξη δεν σημαίνει απεριόριστα SMS ή AI.']
+    };
+    if(role!=='insured'&&common[topic]){
+      const [target,message,tab]=common[topic];
+      if(!available[target])return {text:'Η ενότητα δεν είναι διαθέσιμη με τα δικαιώματα του λογαριασμού σου.',link:null};
+      const link={...available[target]};if(tab)link.href+=(link.href.includes('?')?'&':'?')+'tab='+tab;
+      return {text:message,link};
+    }
+
     if(role==='platform') {
       const recipes={
         offices:['offices','Στα «Ασφαλιστικά γραφεία» δημιούργησε γραφείο με επωνυμία, υπεύθυνο και ξεχωριστό email. Η ενεργοποίηση του υπευθύνου γίνεται με πρόσκληση.'],
@@ -28,6 +51,7 @@
         renewals:['policies','Στα «Τα συμβόλαιά μου» βλέπεις τις ημερομηνίες λήξης. Για ανανέωση επικοινώνησε με το γραφείο σου.'],
         policies:['policies','Άνοιξε «Τα συμβόλαιά μου» και διάλεξε το συμβόλαιο για τις πληροφορίες και τα κοινοποιημένα έγγραφά του.'],
         documents:['files','Στο «Ο φάκελός μου» εμφανίζονται μόνο τα έγγραφα που έχει κοινοποιήσει το γραφείο σε εσένα.'],
+        requests:['requests','Από εδώ υποβάλλεις μήνυμα στο γραφείο και διαβάζεις την απάντησή του στην ίδια καρτέλα.'],
         other:['requests','Από τα «Αιτήματα & επικοινωνία» μπορείς να επικοινωνήσεις με το γραφείο σου. Οι ρυθμίσεις γραφείου και πλατφόρμας ανήκουν στους διαχειριστές τους.']
       };
       [route,text]=recipes[topic]||recipes.other;
@@ -46,7 +70,9 @@
       [route,text]=recipes[topic]||recipes.other;
     }
     if(route&&!available[route]) return {text:'Η σχετική ενότητα δεν είναι διαθέσιμη στο μενού του λογαριασμού σου. Ζήτησε από τον διαχειριστή έλεγχο των δικαιωμάτων ή των ενεργών λειτουργιών.',link:null};
-    return {text,link:route?available[route]:null};
+    const link=route?{...available[route]}:null;
+    if(link&&topic==='email'&&route==='settings')link.href+=(link.href.includes('?')?'&':'?')+'tab=email';
+    return {text,link};
   }
   // Actual activity resets idle time; offers can return after a quiet cooldown.
   function idleOffer({schedule,cancel,onOffer,onHide,canOffer,now=Date.now,delay=25000,cooldown=120000}) {

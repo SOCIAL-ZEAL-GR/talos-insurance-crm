@@ -23,4 +23,12 @@ check('eyes visibly close then open on the first blink',()=>{const c=blinkClock(
 check('natural double blink repeats after the pause',()=>{const c=blinkClock();c.eyes.resume();c.tick(900);c.tick(220);c.tick(180);assert.equal(c.closed,true);c.tick(220);assert.equal(c.closed,false);c.tick(4000);assert.equal(c.closed,true);});
 check('paused eyes reopen and cancel delayed movement',()=>{const c=blinkClock();c.eyes.resume();c.tick(900);c.eyes.pause();assert.equal(c.closed,false);c.tick(10000);assert.equal(c.closed,false);});
 check('reduced motion or hidden tab prevents blinking',()=>{const c=blinkClock();c.allow(false);c.eyes.resume();c.tick(10000);assert.equal(c.closed,false);});
+
+check('unknown help on settings page stays with settings',()=>{const r=advice({role:'office',page:'settings',available:menu(['settings','policies'])},'Μπορείς να με βοηθήσεις;');assert.equal(r.link.href,'index.php?page=settings');assert.match(r.text,/Ρυθμίσεις γραφείου/);});
+check('SMTP help opens the exact settings tab',()=>{const r=advice({role:'office',page:'settings',available:menu(['settings'])},'Πού είναι ο mail server;');assert.equal(r.link.href,'index.php?page=settings&tab=email');});
+check('timezone help opens general settings',()=>assert.equal(advice({role:'office',available:menu(['settings'])},'ζώνη ώρας').link.href,'index.php?page=settings&tab=general'));
+check('portfolio comparison stays explicitly central and future',()=>{const r=advice({role:'office',available:menu(['products'])},'σύγκριση όρων');assert.match(r.text,/κεντρικά/);assert.equal(r.link.href,'index.php?page=products&tab=portfolio');});
+check('office API help identifies per-office credentials',()=>assert.match(advice({role:'office',available:menu(['integrations'])},'WordPress API').text,/δικό του HTTPS/));
+check('permission denied contextual help never returns a route',()=>assert.equal(advice({role:'office',page:'analytics',available:{}},'Βοήθησέ με').link,null));
+
 console.log('PASS total '+checks);

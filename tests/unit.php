@@ -171,4 +171,19 @@ verify('Athens daylight saving converts UTC timestamp correctly', Talos\uiDateTi
 verify('timezone conversion can cross calendar year', Talos\uiDateTime('2026-01-01 01:00:00','America/New_York') === '31/12/2025 20:00');
 verify('technical UTC labels can preserve UTC display', Talos\uiTemporalValue('2026-01-01 01:00:00 UTC','UTC') === '01/01/2026 01:00');
 
+
+verify('analytics last ten days includes exactly ten calendar days', Talos\operationsRange(['range'=>'10d'],'2026-11-02')['from']==='2026-10-24');
+verify('analytics YTD uses current reference year', Talos\operationsRange(['range'=>'ytd'],'2027-03-02')['from']==='2027-01-01');
+verify('analytics custom normalizes European dates', Talos\operationsRange(['range'=>'custom','from'=>'31/10/2026','to'=>'02/11/2026'])['from']==='2026-10-31');
+verify('analytics rejects reversed custom interval', rejects(fn()=>Talos\operationsRange(['range'=>'custom','from'=>'02/11/2026','to'=>'01/11/2026'])));
+verify('customer period query has fixed scoped EXISTS conditions', str_contains(Talos\customerPeriodSql('current'),'cp.office_id=c.office_id') && str_contains(Talos\customerPeriodSql('current'),'cp.customer_id=c.id'));
+verify('unknown customer period never injects SQL', Talos\customerPeriodSql("' OR 1=1 --")==='');
+verify('customer past period excludes any recent stored policy', str_contains(Talos\customerPeriodSql('past'),'NOT EXISTS') && !str_contains(Talos\customerPeriodSql('past'),"management<>"));
+verify('WordPress configuration accepts HTTPS installation subdirectories', Talos\wordpressBaseUrl('https://office.example.gr/portal/')==='https://office.example.gr/portal');
+verify('WordPress configuration rejects plaintext credentials and HTTP', rejects(fn()=>Talos\wordpressBaseUrl('https://user:pass@example.gr')) && rejects(fn()=>Talos\wordpressBaseUrl('http://example.gr')));
+verify('WordPress configuration rejects fragment and custom ports', rejects(fn()=>Talos\wordpressBaseUrl('https://example.gr/#secret')) && rejects(fn()=>Talos\wordpressBaseUrl('https://example.gr:1234')));
+verify('WordPress probes reject private loopback and mapped addresses', !Talos\wordpressPublicIp('127.0.0.1') && !Talos\wordpressPublicIp('192.168.1.2') && !Talos\wordpressPublicIp('::1') && !Talos\wordpressPublicIp('::ffff:127.0.0.1'));
+verify('WordPress probes accept public addresses', Talos\wordpressPublicIp('8.8.8.8'));
+verify('assistant suggestions follow current settings page', isset(Talos\operationsAssistantSuggestions('office','settings')['email']) && !isset(Talos\operationsAssistantSuggestions('office','settings')['metric-expiry']));
+
 echo "PASS total " . $count . PHP_EOL;

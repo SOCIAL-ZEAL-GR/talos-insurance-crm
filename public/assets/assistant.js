@@ -3,12 +3,15 @@
  const host=document.querySelector('.talos-assistant');
  if(!host||!window.TalosGuide)return;
  const launch=host.querySelector('#assistant-launch'),panel=host.querySelector('#assistant-panel'),messages=host.querySelector('#assistant-messages'),question=host.querySelector('#assistant-question'),nudge=host.querySelector('#assistant-nudge');
- const available={};
+ let available={};
+ try{available=JSON.parse(host.dataset.assistantRoutes||'{}');}catch{}
  for(const anchor of document.querySelectorAll('.tl-sidebar a.tl-navitem')) {
    const url=new URL(anchor.href,location.href);
    if(url.origin===location.origin)available[url.searchParams.get('page')]={href:anchor.href,label:anchor.textContent.trim()};
  }
  const context={role:host.dataset.assistantRole,page:host.dataset.assistantPage,available};
+ const pageHints={settings:'Μπορώ να βοηθήσω με τις ρυθμίσεις;',imports:'Χρειάζεσαι βοήθεια με τον συγχρονισμό;',analytics:'Να σε βοηθήσω με την ανάλυση;',integrations:'Να δούμε τις συνδέσεις του γραφείου;'};
+ host.querySelector('#assistant-nudge-open').textContent=pageHints[context.page]||'Μπορώ να βοηθήσω;';
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const eyes=window.TalosGuide.blink({schedule:setTimeout,cancel:clearTimeout,onClose:()=>host.classList.add('assistant-blinking'),onOpen:()=>host.classList.remove('assistant-blinking'),canAnimate:()=>!document.hidden&&!reducedMotion.matches});
  reducedMotion.addEventListener('change',()=>eyes.resume());

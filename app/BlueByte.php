@@ -34,9 +34,9 @@ function blueByteFilter(string $oid): array
         setting("bluebyte_contact_filter", $oid, []) ?: [],
     );
 }
-function blueByteFilterForm(string $oid): string
+function blueByteFilterForm(string $oid, bool $platformEditor = false): string
 {
-    if (!blueByteRecognized($oid)) {
+    if (!$platformEditor && !blueByteRecognized($oid)) {
         return "";
     }
     $f = blueByteFilter($oid);
@@ -55,6 +55,9 @@ function blueByteFilterForm(string $oid): string
             $options,
             $f["mode"],
         ) .
+        field("bb_period_from", "Αρχική περίοδος από", $f["period_from"], "date", true) .
+        field("bb_period_to", "Αρχική περίοδος έως", $f["period_to"], "date", true) .
+        "<p>Αρχική επιλογή: έναρξη, έκδοση ή καταχώριση μέσα στην περίοδο Ή λήξη από την αρχική ημερομηνία και μετά. Το «έως» δεν είναι ανώτατο όριο όλων των λήξεων. Η επιλογή μελλοντικών εφαρμόζεται μόνο στον κανόνα ενεργών NEW/REN. Οι ήδη εισαγμένοι κωδικοί διατηρούνται πάντοτε.</p>" .
         check(
             "bb_future",
             "Συμπερίληψη εκδομένων συμβολαίων με μελλοντική έναρξη",
@@ -77,9 +80,9 @@ function blueByteFilterForm(string $oid): string
         ) .
         "<p>Το φίλτρο ελέγχεται σε κάθε νέα έκδοση. Οι ήδη εισαγμένοι πελάτες και όλο το ιστορικό τους διατηρούνται, ακόμη και μετά από λήξη ή απουσία από την πηγή.</p></fieldset>";
 }
-function blueByteSaveFilter(string $oid): void
+function blueByteSaveFilter(string $oid, bool $platformEditor = false): void
 {
-    if (!blueByteRecognized($oid) || !isset($_POST["bb_mode"])) {
+    if ((!$platformEditor && !blueByteRecognized($oid)) || !isset($_POST["bb_mode"])) {
         return;
     }
     $f = blueByteFilter($oid);
@@ -97,6 +100,9 @@ function blueByteSaveFilter(string $oid): void
             "Ελέγξτε τον κανόνα και τη σήμανση επαφών BlueByte.",
         );
     }
+    $from=validDate(isset($_POST['bb_period_from'])?input('bb_period_from',10):$f['period_from']);
+    $to=validDate(isset($_POST['bb_period_to'])?input('bb_period_to',10):$f['period_to']);
+    if($from>$to)throw new \DomainException('Η αρχική περίοδος πρέπει να έχει σωστή σειρά ημερομηνιών.');
     setSetting(
         "bluebyte_contact_filter",
         array_replace($f, [
@@ -104,6 +110,8 @@ function blueByteSaveFilter(string $oid): void
             "field" => $field,
             "value" => $value,
             "include_future" => isset($_POST["bb_future"]),
+            "period_from" => $from,
+            "period_to" => $to,
         ]),
         $oid,
     );

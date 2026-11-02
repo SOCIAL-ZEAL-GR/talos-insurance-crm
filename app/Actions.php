@@ -82,6 +82,7 @@ function action(string $a): never
     ) {
         bridgeAdminAction($a);
     }
+    if(in_array($a,['bluebyte-rule-save','wordpress-save','wordpress-grant-save','wordpress-test'],true))operationsAction($a);
     switch ($a) {
         case "office-save":
             need("offices.create");
@@ -349,6 +350,7 @@ function action(string $a): never
             redirect("users");
         case "folder-access":
             need("users.edit");
+            need("users.assign");
             if (isPlatform()) {
                 throw new \DomainException(
                     "Η πρόσβαση φακέλων ανήκει στο γραφείο.",
@@ -838,31 +840,19 @@ function action(string $a): never
             redirect("imports");
         case "needs-save":
             need("needs.edit");
-            $cid = required("customer_id", 32);
-            scoped("customers", $cid);
-            insert("needs", [
-                "id" => uid(),
-                "office_id" => officeId(),
-                "customer_id" => $cid,
-                "finding" => required("finding"),
-                "next_action" => input("next_action"),
-                "due_on" => validDate(input("due_on"), true),
-                "created_at" => now(),
-            ]);
-            audit("needs.created", $cid);
-            redirect("needs");
+            if($id)scoped('needs',$id);
+            $cid=required('customer_id',32);scoped('customers',$cid);
+            $status=input('status',20)?:'open';
+            if(!in_array($status,['open','in_progress','closed'],true))throw new \DomainException('Μη έγκυρη κατάσταση ανάγκης.');
+            $data=['customer_id'=>$cid,'finding'=>required('finding'),'next_action'=>input('next_action'),'due_on'=>validDate(input('due_on'),true),'status'=>$status];
+            if($id)update('needs',$data,$id);else insert('needs',['id'=>uid(),'office_id'=>officeId(),'created_at'=>now()]+$data);
+            audit('needs.saved',$id?:$cid);redirect('needs');
         case "product-save":
             need("products.edit");
-            insert("products", [
-                "id" => uid(),
-                "office_id" => officeId(),
-                "name" => required("name"),
-                "insurer" => input("insurer", 150),
-                "branch" => input("branch", 100),
-                "description" => input("description"),
-                "created_at" => now(),
-            ]);
-            redirect("products");
+            if($id)scoped('products',$id);
+            $data=['name'=>required('name'),'insurer'=>input('insurer',150),'branch'=>input('branch',100),'description'=>input('description')];
+            if($id)update('products',$data,$id);else insert('products',['id'=>uid(),'office_id'=>officeId(),'created_at'=>now()]+$data);
+            audit('product.saved',$id?:null);redirect('products');
         case "request-create":
             if (!isPortal()) {
                 throw new \DomainException("Απαιτείται πύλη ασφαλισμένου.");

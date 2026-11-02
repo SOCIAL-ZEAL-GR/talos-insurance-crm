@@ -39,7 +39,7 @@ for(const host of document.querySelectorAll('[data-chart]')) {
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 250');svg.setAttribute('role','img');svg.setAttribute('aria-label','Ημερήσια ποσά σε ευρώ. Αναλυτικές τιμές στον πίνακα.');
  for(let i=0;i<=4;i++){const line=document.createElementNS(ns,'line');line.setAttribute('x1','75');line.setAttribute('x2','975');line.setAttribute('y1',String(20+i*48));line.setAttribute('y2',String(20+i*48));line.classList.add('gridline');svg.append(line);const t=document.createElementNS(ns,'text');t.setAttribute('x','0');t.setAttribute('y',String(25+i*48));t.textContent=new Intl.NumberFormat('el-GR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(max*(1-i/4)/100)+' €';svg.append(t);}
  for(const [key,cls] of [['sales','sales-line'],['received','received-line']]) {const line=document.createElementNS(ns,'polyline');line.setAttribute('points',entries.map(([,d],i)=>`${75+i*900/Math.max(1,entries.length-1)},${212-d[key]/max*192}`).join(' '));line.classList.add(cls);svg.append(line);}
- for(const i of [...new Set([0,Math.floor((entries.length-1)/2),entries.length-1])]) {const t=document.createElementNS(ns,'text');t.setAttribute('x',String(75+i*900/Math.max(1,entries.length-1)));t.setAttribute('y','245');t.setAttribute('text-anchor',i===0?'start':i===entries.length-1?'end':'middle');t.textContent=entries[i][0];svg.append(t);}host.append(svg);
+ for(const i of [...new Set([0,Math.floor((entries.length-1)/2),entries.length-1])]) {const t=document.createElementNS(ns,'text');t.setAttribute('x',String(75+i*900/Math.max(1,entries.length-1)));t.setAttribute('y','245');t.setAttribute('text-anchor',i===0?'start':i===entries.length-1?'end':'middle');t.textContent=entries[i][0].split('-').reverse().join('/');svg.append(t);}host.append(svg);
 }
 // Column identities survive partial list refreshes; changed layouts get a separate key.
 function setupColumnSettings(scope=document) {
@@ -72,3 +72,10 @@ for (const form of document.querySelectorAll('[data-auto-filter]')) {
 // Native details-based branch picker: identical server-rendered SVGs, no emoji fallbacks.
 document.addEventListener('pointerdown',event=>{for(const picker of document.querySelectorAll('.branch-picker[open]'))if(!picker.contains(event.target))picker.open=false;});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){const picker=event.target.closest?.('.branch-picker[open]');if(picker){picker.open=false;picker.querySelector('summary').focus();}}});
+
+// Client-side filtering leaves hidden checkbox selections intact for the server.
+for(const search of document.querySelectorAll('[data-folder-search]')){
+ const list=search.closest('form').querySelector('[data-folder-options]');
+ const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('el-GR');
+ search.addEventListener('input',()=>{for(const label of list.querySelectorAll('label'))label.hidden=!normalize(label.textContent).includes(normalize(search.value));});
+}

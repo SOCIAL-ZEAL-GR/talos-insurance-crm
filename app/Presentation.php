@@ -228,7 +228,7 @@ function uiNavigation(): array
             ["renewals", "payments"],
         ],
         ["coverage", "Καλύψεις & ποσά", "shield-plus", ["coverage"]],
-        ["products", "Προϊόντα & συγκρίσεις", "layers-2", ["products"]],
+        ["products", "Προϊόντα & χαρτοφυλάκιο", "layers-2", ["products"]],
         ["needs", "Έλεγχος αναγκών", "clipboard-check", ["needs"]],
         ["analytics", "Στατιστικά", "chart-no-axes-combined", ["analytics"]],
         ["imports", "Εισαγωγές & συγχρονισμοί", "refresh-cw", ["imports"]],
