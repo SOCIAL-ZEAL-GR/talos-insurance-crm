@@ -228,3 +228,21 @@
 #talos-panel-preview .branch-heart-pulse svg{color:#c15d7f}
 #talos-panel-preview .branch-house svg{color:#368c8c}
 #talos-panel-preview .insurer-source-name{cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+
+#talos-panel-preview .policy-hero .tl-avatar svg{width:31px;height:31px}
+#talos-panel-preview .policy-hero .policy-branch{margin-top:6px;font-size:12px}
+#talos-panel-preview .policy-hero .tl-button{margin-left:auto}
+#talos-panel-preview .policy-title-help{grid-column:1/-1;color:var(--tl-sub);font-size:12px}
+
+#talos-panel-preview .policy-sort-heading{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+#talos-panel-preview .policy-sort-heading>a{color:inherit}
+#talos-panel-preview .policy-sort-arrows{display:inline-flex;align-items:center;gap:2px}
+#talos-panel-preview .policy-sort-arrows a{display:inline-flex;align-items:center;justify-content:center;width:21px;height:25px;color:var(--tl-sub);border-radius:4px;font-size:14px}
+#talos-panel-preview .policy-sort-arrows a.is-active,#talos-panel-preview .policy-sort-arrows a:hover{color:var(--tl-blue);background:var(--tl-bluefill)}
+
+#talos-panel-preview .branch-icon-review{font-size:12px;color:var(--tl-sub);margin:8px 0 15px}
+#talos-panel-preview .branch-icon-review summary{cursor:pointer}
+
+#talos-panel-preview .policy-list-tools{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:10px}
+#talos-panel-preview .policy-list-tools .column-settings{margin:0}
+#talos-panel-preview .policy-history-toggle{display:flex;align-items:center;gap:7px;margin:0;font-size:12px;color:var(--tl-sub)}

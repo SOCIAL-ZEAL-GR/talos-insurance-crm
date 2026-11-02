@@ -112,7 +112,7 @@ function uiSortOptions(string $page): array
     $options = ['name'=>'Πελάτης Α–Ω','name_desc'=>'Πελάτης Ω–Α','created'=>'Πρόσφατη καταχώριση','id'=>'ID πελάτη'];
     if ($page !== 'customers') {
         $options['id']='Αριθμός συμβολαίου';
-        $options = ['expiry'=>'Κοντινότερη λήξη','expiry_desc'=>'Μακρινότερη λήξη','gross_desc'=>'Υψηλότερα ασφάλιστρα'] + $options;
+        $options = ['expiry'=>'Κοντινότερη λήξη','expiry_desc'=>'Μακρινότερη λήξη','branch'=>'Κλάδος Α–Ω','branch_desc'=>'Κλάδος Ω–Α','gross_desc'=>'Υψηλότερα ασφάλιστρα'] + $options;
     }
     return $options;
 }
@@ -167,7 +167,7 @@ function uiPagination(string $page,int $total,int $size,int $number,array $state
 function uiPeriodTabs(string $page): string
 {
     $state=[];
-    foreach(['q','sort','size','branch','insurer'] as $key) {
+    foreach(['q','sort','size','branch','insurer','missing','show_past'] as $key) {
         if(isset($_GET[$key]) && is_scalar($_GET[$key])) $state[$key]=(string)$_GET[$key];
     }
     $selected=(string)($_GET['period']??'');
@@ -193,7 +193,7 @@ function uiPolicySummary(array $p): string
 {
     $c=scoped('customers',$p['customer_id']);
     return '<div class="record-summary-grid">'.box('Ταυτότητα συμβολαίου',uiDetails([
-        'Αριθμός'=>$p['number'],'Ασφαλιστική'=>$p['insurer'],'Κλάδος'=>$p['branch'],
+        'Προσαρμοσμένος τίτλος'=>$p['title'],'Αριθμός'=>$p['number'],'Ασφαλιστική'=>$p['insurer'],'Κλάδος'=>$p['branch'],
         'Ασφαλισμένος'=>$c['name'],'Έναρξη'=>$p['starts_on'],'Λήξη'=>$p['expires_on'],
     ])).box('Οικονομικά περιόδου',uiDetails([
         'Μικτά ασφάλιστρα'=>money($p['gross_cents']===null?null:(int)$p['gross_cents']),

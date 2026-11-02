@@ -342,10 +342,14 @@ try:
  check('worker produces CSV preview with approval required',len(rid)==32 and a.get(BASE+'?page=import-progress').json()['progress']['stage']=='ready')
  post(a,'import-apply',{'id':rid},page='imports');cid=sql("SELECT id FROM customers WHERE name='CSV Synthetic'")
  check('CSV approved import writes actual customer and policy',len(cid)==32 and sql("SELECT gross_cents FROM policies WHERE number='CSV-N1'")=='12345')
+ csv_pid=sql("SELECT id FROM policies WHERE number='CSV-N1'")
+ post(a,'policy-save',{'id':csv_pid,'customer_id':cid,'number':'CSV-N1','title':'Custom local policy title','description':'Independent object description','branch':'Auto','expires_on':TODAY,'gross':'123.45','management':'review'},page='policy&id='+csv_pid)
+ check('custom policy title and description save independently',sql("SELECT CONCAT(title,':',description) FROM policies WHERE id='"+csv_pid+"'")=='Custom local policy title:Independent object description')
  sql("UPDATE customers SET phone='2100000000',mobile='6900000000' WHERE id='"+cid+"'")
  post(a,'import-files-queue',{'preset':'standard','export_version':version_at(60)},page='imports',files=[('import_files[]',('data.csv',csv_body.replace('CSV Synthetic','CSV Updated').encode(),'text/csv'))])
  run([PHP,str(APP/'bin/source-worker.php')]);rid=sql("SELECT r.id FROM import_runs r JOIN import_sources s ON r.source_id=s.id WHERE s.office_id='"+ids['A']['office']+"' AND s.name='standard' AND r.status='ready' ORDER BY r.generated_at DESC LIMIT 1")
  post(a,'import-apply',{'id':rid},page='imports')
+ check('import update preserves custom policy title',sql("SELECT title FROM policies WHERE id='"+csv_pid+"'")=='Custom local policy title')
  check('CSV updates existing IDs without duplicate policies',sql("SELECT COUNT(*) FROM policies WHERE number='CSV-N1'")=='1' and sql("SELECT name FROM customers WHERE id='"+cid+"'")=='CSV Updated')
  check('unmapped fields preserve existing local contact data',sql("SELECT CONCAT(phone,':',mobile) FROM customers WHERE id='"+cid+"'")=='2100000000:6900000000')
  summary=json.loads(sql("SELECT report FROM import_runs WHERE id='"+rid+"'"))['summary']
@@ -488,12 +492,36 @@ try:
  # Exercise pagination and raw insurer identifiers using isolated synthetic policies.
  for n in range(12):
   sql("INSERT INTO policies(id,office_id,customer_id,number,title,branch,insurer,starts_on,expires_on,gross_cents,created_at,updated_at) VALUES(REPLACE(UUID(),'-',''),'"+ids['A']['office']+"','"+ids['A']['customer']+"','ICON-"+str(n).zfill(2)+"','Icon fixture','AYTOKINHTO','*SOURCE-TEST','2026-01-01','2009-12-31',1000,UTC_TIMESTAMP(),UTC_TIMESTAMP())")
- old_policy=a.get(BASE+'?page=policies&q=ICON-&size=10&p=2').text
+ old_policy=a.get(BASE+'?page=policies&q=ICON-&show_past=1&size=10&p=2').text
  check('historic policy list remains available with original star name','11–12 από 12 εγγραφές' in old_policy and '*SOURCE-TEST' in old_policy)
- check('current period tab hides expired fixtures without deleting history','Δεν υπάρχουν εγγραφές' in a.get(BASE+'?page=policies&q=ICON-&period=current').text)
- check('policy export preserves second page and number sort',[r['Αριθμός συμβολαίου'] for r in policy_csv('scope=page&q=ICON-&sort=id&size=10&p=2')]==['ICON-10','ICON-11'])
- check('policy insurer filter retains literal asterisk',len(policy_csv('scope=filtered&insurer=%2ASOURCE-TEST'))==12)
- check('policy historical filter remains compatible with CSV',len(policy_csv('scope=filtered&q=ICON-&period=past'))==12)
+ check('current period tab hides expired fixtures without deleting history','Δεν υπάρχουν εγγραφές' in a.get(BASE+'?page=policies&q=ICON-&show_past=1&period=current').text)
+ check('policy export preserves second page and number sort',[r['Αριθμός συμβολαίου'] for r in policy_csv('scope=page&q=ICON-&show_past=1&sort=id&size=10&p=2')]==['ICON-10','ICON-11'])
+ check('policy insurer filter retains literal asterisk',len(policy_csv('scope=filtered&show_past=1&insurer=%2ASOURCE-TEST'))==12)
+ check('policy historical filter remains compatible with CSV',len(policy_csv('scope=filtered&q=ICON-&show_past=1&period=past'))==12)
+ hidden_historic=a.get(BASE+'?page=policies&q=ICON-').text
+ check('expired policies are hidden by default without deletion','Δεν υπάρχουν εγγραφές' in hidden_historic and int(sql("SELECT COUNT(*) FROM policies WHERE number LIKE 'ICON-%'"))==12)
+ check('history toggle defaults unchecked and lives beside columns tools','class="policy-list-tools"' in hidden_historic and 'form="policy-list-filter" checked' not in hidden_historic)
+ check('explicit history toggle includes old policy results','11–12 από 12 εγγραφές' in old_policy)
+ check('past period remains explicit historical access','1–12 από 12 εγγραφές' in a.get(BASE+'?page=policies&q=ICON-&period=past').text)
+ check('filtered CSV respects hidden expired policies',policy_csv('scope=filtered&q=ICON-')==[])
+
+ policy_card=a.get(BASE+'?page=policy&id='+ids['A']['policy']).text
+ check('policy card hero uses branch icon instead of generic check','lucide-car' in policy_card.split('policy-hero',1)[1].split('</section>',1)[0] and 'Αλλαγή τίτλου / περιγραφής' in policy_card)
+ check('branch dropdown includes recognizable category symbols','🚗' in a.get(BASE+'?page=policies&q=ICON-&show_past=1').text)
+ sql("UPDATE policies SET gross_cents=NULL,branch='Πυρός' WHERE number='ICON-00' AND office_id='"+ids['A']['office']+"'")
+ sql("UPDATE policies SET branch='Υγεία' WHERE number='ICON-01' AND office_id='"+ids['A']['office']+"'")
+ check('policy missing gross filter combines with search',len(policy_csv('scope=filtered&q=ICON-&show_past=1&missing=gross'))==1)
+ check('policy missing net filter includes unknown not zero values',len(policy_csv('scope=filtered&q=ICON-&show_past=1&missing=net'))==12)
+ check('policy document filter identifies no linked document',len(policy_csv('scope=filtered&q=ICON-&show_past=1&missing=documents'))==12)
+ sorted_branches=policy_csv('scope=filtered&q=ICON-&show_past=1&sort=branch_desc')
+ expected_branch_numbers=sql("SELECT number FROM policies WHERE office_id='"+ids['A']['office']+"' AND number LIKE 'ICON-%' ORDER BY branch DESC,expires_on ASC,id ASC").splitlines()
+ check('branch sorting applies to entire filtered policy result',[r['Αριθμός συμβολαίου'] for r in sorted_branches]==expected_branch_numbers)
+ sorted_html=a.get(BASE+'?page=policies&q=ICON-&show_past=1&sort=branch_desc&missing=net&size=10&p=2').text
+ check('sortable policy headers expose accessible direction and preserve filters','data-column-label="Κλάδος" aria-sort="descending"' in sorted_html and 'Λήξη · Αύξουσα ταξινόμηση' in sorted_html and 'missing=net' in sorted_html)
+
+ unknown_policy=sql("SELECT id FROM policies WHERE number='ICON-00' AND office_id='"+ids['A']['office']+"'")
+ post(a,'policy-save',{'id':unknown_policy,'customer_id':ids['A']['customer'],'number':'ICON-00','title':'Unknown premium custom title','description':'Independent description','branch':'Πυρός','expires_on':'2009-12-31','gross':'','management':'review'},page='policy&id='+unknown_policy)
+ check('custom title can change without inventing an unknown premium',sql("SELECT CONCAT(title,':',IF(gross_cents IS NULL,'unknown','known')) FROM policies WHERE id='"+unknown_policy+"'")=='Unknown premium custom title:unknown')
  check('policy date filters and date sorts are available',all(x in a.get(BASE+'?page=policies').text for x in ['period=current','period=past','value="expiry"','value="expiry_desc"']))
  check('policy opens read-only summary by default','Ταυτότητα συμβολαίου' in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text and 'name="gross"' not in a.get(BASE+'?page=policy&id='+ids['A']['policy']).text)
  check('limited reader cannot open editing section','name="gross"' not in reader.get(BASE+'?page=policy&id='+ids['A']['policy']+'&tab=edit').text)

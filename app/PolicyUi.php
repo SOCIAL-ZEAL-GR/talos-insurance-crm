@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace Talos;
+require_once __DIR__.'/PolicyIcons.php';
 
 function uiPolicyQuery(string $page,string $search,string $sort,?array $query=null): array
 {
@@ -18,6 +19,7 @@ function uiPolicyQuery(string $page,string $search,string $sort,?array $query=nu
         ];
     }
     $period = (string) ($query['period'] ?? '');
+    if($page==='policies'&&!uiPolicyShowPast($query)){$where.=' AND (p.expires_on>=? OR p.expires_on IS NULL)';$params[]=today();}
     if ($page !== 'renewals') {
         if ($period === 'current') { $where .= " AND p.starts_on<=? AND p.expires_on>=? AND p.management<>?"; $params=[...$params,today(),today(),'cancelled']; }
         elseif ($period === 'future') { $where .= " AND p.starts_on>? AND p.management<>?"; $params=[...$params,today(),'cancelled']; }
@@ -42,12 +44,16 @@ function uiPolicyQuery(string $page,string $search,string $sort,?array $query=nu
         [
             "expiry" => "p.expires_on ASC,p.id ASC",
             "expiry_desc" => "p.expires_on DESC,p.id ASC",
+            "branch" => "p.branch ASC,p.expires_on ASC,p.id ASC",
+            "branch_desc" => "p.branch DESC,p.expires_on ASC,p.id ASC",
             "gross_desc" => "p.gross_cents DESC,p.id ASC",
             "name" => "c.name ASC,p.expires_on ASC,p.id ASC",
             "name_desc" => "c.name DESC,p.expires_on ASC,p.id ASC",
             "created" => "p.created_at DESC,p.id ASC",
             "id" => "p.number ASC,p.id ASC",
         ][$sort] ?? "p.expires_on ASC";
+    $missing=is_string($query['missing']??null)?$query['missing']:'';
+    $where.=uiPolicyMissingSql($missing);
     return [$where,$params,$order];
 }
 
@@ -55,8 +61,8 @@ function uiPolicyBranchKind(?string $branch): string
 {
     $name=assistantClean($branch??'');
     foreach([
-        'car'=>'αυτοκιν|aytokin|autokin|motor|οχημ',
-        'flame'=>'πυρο|πυρκα',
+        'car'=>'αυτοκιν|aytokin|autokin|motor|οχημ|\bauto\b',
+        'flame'=>'πυρο|πυρκα|\bfire\b',
         'house'=>'κατοικ|οικια|σπιτι|περιουσ',
         'heart-pulse'=>'υγει|νοσοκομ|health',
         'heart-handshake'=>'ζωη|ζωσ|life|συνταξ',
@@ -69,7 +75,7 @@ function uiPolicyBranchKind(?string $branch): string
 }
 function uiPolicyBranch(?string $branch): string
 {
-    return '<span class="policy-branch branch-'.uiPolicyBranchKind($branch).'">'.uiIcon(uiPolicyBranchKind($branch)).'<span>'.e($branch?:'Μη καταγεγραμμένος κλάδος').'</span></span>';
+    return '<span class="policy-branch branch-'.uiPolicyBranchKind($branch).'"'.(uiPolicyBranchKind($branch)==='shield'?' title="Προσωρινό εικονίδιο: χρειάζεται επιλογή για αυτόν τον κλάδο."':'').'>'.uiPolicyBranchIcon($branch).'<span>'.e($branch?:'Μη καταγεγραμμένος κλάδος').'</span></span>';
 }
 function uiPolicyInsurer(?string $insurer): string
 {
@@ -93,7 +99,7 @@ function exportPoliciesCsv(): never
     if(!is_string($scope)||!in_array($scope,['all','filtered','page'],true))throw new \DomainException('Μη έγκυρη επιλογή εξαγωγής.');
     [$size,$number,$search,$sort]=uiListFilter('policies');
     // All means all accessible policies regardless of current UI filters.
-    [$where,$args,$order]=uiPolicyQuery('policies',$scope==='all'?'':$search,$scope==='all'?'expiry':$sort,$scope==='all'?[]:$_GET);
+    [$where,$args,$order]=uiPolicyQuery('policies',$scope==='all'?'':$search,$scope==='all'?'expiry':$sort,$scope==='all'?['show_past'=>'1']:$_GET);
     $limit='';
     if($scope==='page'){
         $total=(int)q('SELECT COUNT(*) FROM policies p JOIN customers c ON c.id=p.customer_id WHERE '.$where,$args)->fetchColumn();
@@ -108,4 +114,56 @@ function exportPoliciesCsv(): never
         fputcsv($out,array_map(__NAMESPACE__.'\\uiCustomerCsvCell',$cells),',','"','');$count++;
     }
     fclose($out);audit('policies.exported',null,['scope'=>$scope,'count'=>$count]);exit;
+}
+
+function uiPolicyBranchIcon(?string $branch): string
+{
+    return POLICY_BRANCH_ICONS[uiPolicyBranchKind($branch)];
+}
+function uiPolicyBranchOption(?string $branch): string
+{
+    $symbols=['car'=>'🚗','flame'=>'🔥','house'=>'🏠','heart-pulse'=>'🩺','heart-handshake'=>'❤️','sailboat'=>'⛵','truck'=>'🚚','plane'=>'✈','store'=>'🏢','shield'=>'🛡'];
+    return $symbols[uiPolicyBranchKind($branch)].' '.($branch?:'Μη καταγεγραμμένος κλάδος');
+}
+function uiPolicyMissingOptions(): array
+{
+    $options=[''=>'Όλα τα συμβόλαια','any'=>'Με ελλείψεις','gross'=>'Χωρίς μικτά ασφάλιστρα','net'=>'Χωρίς καθαρά ασφάλιστρα'];
+    if(isPortal()||can('files.view'))$options['documents']='Χωρίς συνδεδεμένο έγγραφο';
+    return $options;
+}
+function uiPolicyMissingSql(string $key): string
+{
+    if($key==='gross')return ' AND p.gross_cents IS NULL';
+    if($key==='net')return ' AND p.net_cents IS NULL';
+    $document="NOT EXISTS (SELECT 1 FROM documents md WHERE md.policy_id=p.id AND md.office_id=p.office_id)";
+    if($key==='documents'){
+        if(!isPortal()&&!can('files.view'))throw new \DomainException('Δεν έχεις πρόσβαση στα στοιχεία εγγράφων.');
+        return ' AND '.$document;
+    }
+    if($key==='any')return ' AND (p.gross_cents IS NULL OR p.net_cents IS NULL'.((isPortal()||can('files.view'))?' OR '.$document:'').')';
+    return '';
+}
+
+function uiPolicySortableHeader(string $label,string $ascending,string $descending): string
+{
+    $page=(string)($_GET['page']??'policies');$selected=(string)($_GET['sort']??'expiry');
+    $state=[];
+    foreach(['q','size','period','branch','insurer','missing','show_past'] as $key)if(isset($_GET[$key])&&is_scalar($_GET[$key]))$state[$key]=(string)$_GET[$key];
+    $direction=$selected===$ascending?'ascending':($selected===$descending?'descending':'none');
+    $toggle=$selected===$ascending?$descending:$ascending;
+    $s='<th data-column-label="'.e($label).'" aria-sort="'.$direction.'"><span class="policy-sort-heading"><a href="'.e(url($page,$state+['sort'=>$toggle])).'">'.e($label).'</a><span class="policy-sort-arrows">';
+    foreach([$ascending=>['↑','Αύξουσα ταξινόμηση'],$descending=>['↓','Φθίνουσα ταξινόμηση']] as $key=>[$arrow,$description]){
+        $s.='<a href="'.e(url($page,$state+['sort'=>$key])).'" aria-label="'.e($label.' · '.$description).'" class="'.($selected===$key?'is-active':'').'">'.$arrow.'</a>';
+    }
+    return $s.'</span></span></th>';
+}
+
+function uiPolicyShowPast(?array $query=null): bool
+{
+    $query??=$_GET;
+    return ($query['show_past']??'')==='1'||($query['period']??'')==='past';
+}
+function uiPolicyListTools(): string
+{
+    return '<div class="policy-list-tools"><label class="tick policy-history-toggle"><input type="checkbox" name="show_past" value="1" form="policy-list-filter"'.(uiPolicyShowPast()?' checked':'').'>Εμφάνιση ληγμένων συμβολαίων</label></div>';
 }

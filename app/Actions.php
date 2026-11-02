@@ -470,7 +470,7 @@ function action(string $a): never
                 "branch" => input("branch", 100),
                 "starts_on" => validDate(input("starts_on"), true),
                 "expires_on" => validDate(required("expires_on")),
-                "gross_cents" => cents(required("gross")),
+                "gross_cents" => cents(input("gross"), true),
                 "net_cents" => cents(input("net"), true),
                 "commission_bps" =>
                     input("commission") === ""

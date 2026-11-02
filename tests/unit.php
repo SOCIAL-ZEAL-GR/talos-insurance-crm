@@ -137,4 +137,9 @@ verify('unknown branch keeps neutral icon without inventing category', Talos\uiP
 verify('source insurer marker is preserved and not merged', str_contains(Talos\uiPolicyInsurer('*ERGO'),'&ast;') || str_contains(Talos\uiPolicyInsurer('*ERGO'),'*ERGO'));
 verify('branch label escapes markup', !str_contains(Talos\uiPolicyBranch('<script>'),' <script>') && str_contains(Talos\uiPolicyBranch('<script>'),'&lt;script&gt;'));
 
+verify('policy history is opt-in by default', !Talos\uiPolicyShowPast([]) && Talos\uiPolicyShowPast(['show_past'=>'1']));
+verify('past period explicitly requests historical policies', Talos\uiPolicyShowPast(['period'=>'past']));
+verify('policy branch SVG renders without JS', str_contains(Talos\uiPolicyBranchIcon('Αυτοκίνητο'),'<svg') && str_contains(Talos\uiPolicyBranchIcon('Πυρός'),'lucide-flame'));
+verify('branch options include icon and original label', str_contains(Talos\uiPolicyBranchOption('AYTOKINHTO'),'🚗 AYTOKINHTO'));
+
 echo "PASS total " . $count . PHP_EOL;

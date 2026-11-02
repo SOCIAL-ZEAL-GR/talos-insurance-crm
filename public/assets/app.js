@@ -47,13 +47,14 @@ function setupColumnSettings(scope=document) {
   if(table.dataset.columnsReady||!table.tHead||table.tHead.rows[0].cells.length<4)continue;
   table.dataset.columnsReady='1';
   const headers=[...table.tHead.rows[0].cells],box=document.createElement('details'),summary=document.createElement('summary');
-  const names=headers.map(h=>h.textContent.trim());
+  const names=headers.map(h=>h.dataset.columnLabel||h.textContent.trim());
   summary.textContent='Εμφάνιση / απόκρυψη στηλών';box.append(summary);box.className='column-settings';
   const key='talos-columns-v2:'+document.body.dataset.user+':'+new URLSearchParams(location.search).get('page')+':'+index+':'+names.join('|');
   let hidden=[];try{const saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved))hidden=saved.filter(n=>names.includes(n));}catch{}
   const apply=()=>{for(const row of table.rows){if(row.cells.length===1&&row.cells[0].colSpan>1){row.cells[0].colSpan=Math.max(1,names.filter(n=>!hidden.includes(n)).length);row.cells[0].hidden=false;continue;}for(const [i,cell]of [...row.cells].entries())cell.hidden=hidden.includes(names[i]);}};
-  for(const [i,head]of headers.entries()){const label=document.createElement('label');label.className='tick';const input=document.createElement('input');input.type='checkbox';input.checked=!hidden.includes(names[i]);input.addEventListener('change',()=>{hidden=input.checked?hidden.filter(x=>x!==names[i]):[...new Set([...hidden,names[i]])];apply();try{localStorage.setItem(key,JSON.stringify(hidden));}catch{}});label.append(input,document.createTextNode(head.textContent));box.append(label);}
-  (table.closest('.tl-box')||table.parentElement).before(box);apply();
+  for(const [i,head]of headers.entries()){const label=document.createElement('label');label.className='tick';const input=document.createElement('input');input.type='checkbox';input.checked=!hidden.includes(names[i]);input.addEventListener('change',()=>{hidden=input.checked?hidden.filter(x=>x!==names[i]):[...new Set([...hidden,names[i]])];apply();try{localStorage.setItem(key,JSON.stringify(hidden));}catch{}});label.append(input,document.createTextNode(names[i]));box.append(label);}
+  const tools=table.closest('#policy-results')?.querySelector('.policy-list-tools');
+  if(tools)tools.prepend(box);else (table.closest('.tl-box')||table.parentElement).before(box);apply();
  }
 }
 window.TalosColumns={init:setupColumnSettings};setupColumnSettings();

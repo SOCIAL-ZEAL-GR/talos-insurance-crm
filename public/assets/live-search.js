@@ -49,7 +49,14 @@
   input.addEventListener('input',()=>{if(!composing)search();});
   form.addEventListener('change',event=>{if(event.target.matches('select'))search(true);});
   // The size control lives below the results and remains associated with this form.
-  document.addEventListener('change',event=>{if(event.target.matches('select[name="size"][form]')&&event.target.form===form&&!form.contains(event.target))search(true);});
+  document.addEventListener('change',event=>{
+    if(event.target.form!==form||form.contains(event.target))return;
+    if(event.target.matches('input[name="show_past"][type="checkbox"]')){
+      const period=form.querySelector('[name="period"]');
+      if(!event.target.checked&&period?.value==='past')period.value='';
+      search(true);
+    }else if(event.target.matches('select[name="size"][form]'))search(true);
+  });
   form.addEventListener('submit',event=>{if(form.dataset.liveFallback==='1')return;event.preventDefault();search(true);});
   window.addEventListener('pagehide',()=>driver.dispose());
 })(typeof window!=='undefined'?window:globalThis);

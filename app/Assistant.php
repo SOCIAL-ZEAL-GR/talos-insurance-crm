@@ -65,7 +65,7 @@ function assistantAnswer(string $question,string $previous=''): array
     if($intent==='policies'){
         [$cl,$args]=customerClause('customer_id');
         $n=(int)q('SELECT COUNT(*) FROM policies WHERE office_id=?'.$cl,[officeId(),...$args])->fetchColumn();
-        return ['handled'=>true,'text'=>$n.' προσβάσιμες καταχωρίσεις συμβολαίων, σε όλες τις περιόδους.','links'=>assistantLink('policies','Δες τα συμβόλαια')];
+        return ['handled'=>true,'text'=>$n.' προσβάσιμες καταχωρίσεις συμβολαίων, σε όλες τις περιόδους.','links'=>assistantLink('policies','Δες τα συμβόλαια',['show_past'=>'1'])];
     }
     if($intent==='expiries'&&!preg_match('/μηνα|ετοσ|χρονια|σημερα|μερεσ|ημερεσ|ημερων|μερων|\d{4}-/u',$clean))$question.=' σε 10 μέρες';
     [$from,$to]=assistantRange($question);$period=$from.' έως '.$to.' (συμπεριλαμβάνονται και οι δύο ημέρες)';

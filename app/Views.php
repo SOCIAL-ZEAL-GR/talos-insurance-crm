@@ -878,7 +878,7 @@ function policyTable(array $rs): string
             e($p["net_cents"] === null ? "Καθαρά ασφάλιστρα" : ""),
         ];
     }
-    return table(
+    $html=table(
         [
             "Συμβόλαιο",
             "Αριθμός συμβολαίου",
@@ -892,6 +892,12 @@ function policyTable(array $rs): string
         ],
         $data,
     );
+    if(in_array($_GET['page']??'',['policies','renewals','coverage'],true)){
+        $html=str_replace('<th>Κλάδος</th>',uiPolicySortableHeader('Κλάδος','branch','branch_desc'),$html);
+        $html=str_replace('<th>Λήξη</th>',uiPolicySortableHeader('Λήξη','expiry','expiry_desc'),$html);
+    }
+    return $html;
+
 }
 function policiesView(string $page, bool $compact = false): string
 {
@@ -931,6 +937,7 @@ function policiesView(string $page, bool $compact = false): string
     }
     [$choiceScope,$choiceArgs]=customerClause('p.customer_id');
     $options = ["" => "Όλοι οι κλάδοι"];
+    $unmappedBranches=[];
     foreach (
         rows(
             "SELECT DISTINCT p.branch FROM policies p WHERE p.office_id=?".$choiceScope." AND p.branch IS NOT NULL ORDER BY p.branch",
@@ -938,7 +945,8 @@ function policiesView(string $page, bool $compact = false): string
         )
         as $v
     ) {
-        $options[$v["branch"]] = $v["branch"];
+        $options[$v["branch"]] = uiPolicyBranchOption($v["branch"]);
+        if(trim($v['branch'])!==''&&uiPolicyBranchKind($v['branch'])==='shield')$unmappedBranches[]=$v['branch'];
     }
     $companies = ["" => "Όλες οι ασφαλιστικές"];
     foreach (
@@ -953,6 +961,7 @@ function policiesView(string $page, bool $compact = false): string
     $filter = str_replace(
         "<button>Αναζήτηση</button>",
         select("branch", "Κλάδος", $options, $_GET["branch"] ?? "") .
+            ($page==='policies'?select("missing","Τι λείπει",uiPolicyMissingOptions(),is_string($_GET["missing"]??null)?$_GET["missing"]:""):"") .
             select(
                 "insurer",
                 "Ασφαλιστική",
@@ -962,12 +971,13 @@ function policiesView(string $page, bool $compact = false): string
             "<button>Αναζήτηση</button>",
         $filter,
     );
-    $s = ($page === "renewals" ? "" : uiPeriodTabs($page)) . $filter . ($page==='policies'?'<section id="policy-results" aria-label="Αποτελέσματα συμβολαίων" aria-busy="false">':'') . $s;
+    $iconReview=$unmappedBranches?'<details class="branch-icon-review"><summary>Εικονίδιο προς επιλογή · '.count($unmappedBranches).' κλάδοι</summary><p>'.e(implode(' · ',$unmappedBranches)).'</p></details>':'';
+    $s = ($page === "renewals" ? "" : uiPeriodTabs($page)) . $filter . $iconReview . ($page==='policies'?'<section id="policy-results" aria-label="Αποτελέσματα συμβολαίων" aria-busy="false">'.uiPolicyListTools():'') . $s;
     $s .= uiPagination($page, $total, $size, $number, [
         'q'=>$search,'sort'=>$sort,'size'=>$size,'branch'=>$_GET['branch']??'',
-        'insurer'=>$_GET['insurer']??'','period'=>$_GET['period']??'',
+        'insurer'=>$_GET['insurer']??'','period'=>$_GET['period']??'','missing'=>$_GET['missing']??'','show_past'=>uiPolicyShowPast()?'1':'',
     ]);
-    if($page==='policies')$s.=uiPolicyExportMenu($total,$size,$number,['q'=>$search,'sort'=>$sort,'size'=>$size,'branch'=>$_GET['branch']??'','insurer'=>$_GET['insurer']??'','period'=>$_GET['period']??'']).'</section>';
+    if($page==='policies')$s.=uiPolicyExportMenu($total,$size,$number,['q'=>$search,'sort'=>$sort,'size'=>$size,'branch'=>$_GET['branch']??'','insurer'=>$_GET['insurer']??'','period'=>$_GET['period']??'','missing'=>$_GET['missing']??'','show_past'=>uiPolicyShowPast()?'1':'']).'</section>';
     if ($page === "coverage") {
         $s =
             '<div class="tl-metrics">' .
@@ -1013,6 +1023,7 @@ function policyForm(array $p = []): string
                 "text",
                 true,
             ) .
+            '<small class="policy-title-help">Ο δικός σου τίτλος εμφανίζεται στη λίστα και στην καρτέλα. Ο αριθμός συμβολαίου και η περιγραφή παραμένουν ξεχωριστά πεδία.</small>' .
             field("insurer", "Ασφαλιστική", $p["insurer"] ?? "") .
             field("branch", "Κλάδος", $p["branch"] ?? "") .
             field("starts_on", "Έναρξη", $p["starts_on"] ?? "", "date") .
@@ -1024,7 +1035,7 @@ function policyForm(array $p = []): string
                     isset($p["gross_cents"]) ? (int) $p["gross_cents"] : null,
                 ),
                 "text",
-                true,
+                false,
             ) .
             field(
                 "net",
@@ -1067,7 +1078,7 @@ function policyView(): string
         need("policies.view");
     }
     $p = scoped("policies", (string) ($_GET["id"] ?? ""));
-    $s = '<section class="tl-hero policy-hero"><div class="tl-person"><span class="tl-avatar">' . uiIcon('shield-check') . '</span><div><h2>' . e($p['title']) . '</h2><small>' . e($p['number']) . ' · ' . e($p['insurer']) . '</small></div></div></section>';
+    $s = '<section class="tl-hero policy-hero"><div class="tl-person"><span class="tl-avatar">' . uiPolicyBranchIcon($p['branch']) . '</span><div><h2>' . e($p['title']) . '</h2><small>' . e($p['number']) . ' · ' . e($p['insurer']) . '</small>'.uiPolicyBranch($p['branch']).'</div></div>'.(!isPortal()&&can('policies.edit')?'<a class="tl-button" href="'.e(url('policy',['id'=>$p['id'],'tab'=>'edit']).'#title').'">Αλλαγή τίτλου / περιγραφής</a>':'').'</section>';
     $sections = ['summary'=>['Σύνοψη', uiPolicySummary($p)]];
     if (!isPortal() && can('policies.edit')) $sections['edit']=['Επεξεργασία',box('Στοιχεία συμβολαίου',policyForm($p))];
     $data = [];
