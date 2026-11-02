@@ -1,15 +1,15 @@
 {
   "product": "TALOS PHP SQL",
-  "version": "1.1.0-preview.11",
+  "version": "1.1.0-preview.12",
   "based_on": "1.0.0-rc9",
   "release_status": "ui_preview_candidate",
   "backend": "PHP PDO MySQL",
   "runtime_node_required": false,
   "schema_change": false,
   "contains_real_customer_data": false,
-  "validation_file": "tests/CUSTOMER_EXPORT11_VALIDATION.json",
+  "validation_file": "tests/ASSISTANT12_VALIDATION.json",
   "deployment_status": "Not deployed to live PHP hosting",
-  "assistant": "Local navigation guide; no AI/document analysis provider connected",
+  "assistant": "Rule-based same-origin database assistant and role-aware navigation; no external AI provider",
   "changes": [
     "Shared GET list controls with immediate select application",
     "Stable sort with ID tie-break and expiry sorts",
@@ -35,9 +35,10 @@
     "Today through December 31 date preset, inclusive",
     "Icon radio chart switch and bounded smooth curve with subtle purple area fill",
     "Restore customer missing-details filter and move page-size control before bottom page numbers",
-    "Customer CSV export for all accessible customers, all filtered results, or current page, sharing list filters and sort"
+    "Customer CSV export for all accessible customers, all filtered results, or current page, sharing list filters and sort",
+    "Authenticated read-only conversational metrics for expiry counts, premiums, confirmed receipts, recorded dues and customer counts, with clickable scoped routes"
   ],
-  "distribution": "Full clean installer for isolated staging; not a production upgrade",
-  "installation_instructions": "START_HERE.el.txt",
-  "fresh_install_schema_included": true
+  "distribution": "Cumulative staging update",
+  "installation_instructions": "docs/STAGING_UPDATE_12.el.txt",
+  "fresh_install_schema_included": false
 }

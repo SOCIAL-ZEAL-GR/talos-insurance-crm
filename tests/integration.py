@@ -66,6 +66,30 @@ try:
   time.sleep(.1)
  owner=login('owner@example.test');a=login('officea@example.test');b=login('officeb@example.test');reader=login('reader@example.test')
  check('real cookie sessions authenticate platform and offices')
+ def ask(client,question,previous=''):
+  token=csrf(client.get(BASE+'?page=overview').text)
+  response=client.post(BASE,data={'action':'assistant-ask','csrf':token,'question':question,'previous':previous})
+  assert 'application/json' in response.headers.get('Content-Type',''),response.text[:1500]
+  return response,response.json()
+ _,assistant10=ask(a,'Πόσα συμβόλαια λήγουν σε 10 μέρες;')
+ _,assistant15=ask(a,'Πόσα συμβόλαια λήγουν σε 15 μέρες;')
+ check('assistant expiry counts use real scoped SQL and chosen days',assistant10['text'].startswith('0 συμβόλαια') and assistant15['text'].startswith('1 συμβόλαιο'))
+ _,assistant_money=ask(a,'Πόσα χρήματα είναι να εισπράξω σε 15 μέρες;')
+ check('assistant distinguishes premiums from actual received money','240,00' in assistant_money['text'] and 'όχι βεβαιωμένη' in assistant_money['text'] and 'Επιβεβαιωμένες εισπράξεις' in assistant_money['text'])
+ _,assistant_receipts=ask(a,'Πόσα εισέπραξα μέσα στον μήνα;')
+ check('assistant receipts use confirmed entries rather than premiums','0,00' in assistant_receipts['text'] and 'Επιβεβαιωμένες εισπράξεις' in assistant_receipts['text'])
+ _,assistant_follow=ask(a,'και σε 15 μέρες;',assistant10['context'])
+ check('assistant supports bounded follow-up context',assistant_follow['text'].startswith('1 συμβόλαιο') and assistant_follow['context']==assistant10['context'])
+ _,assistant_reader=ask(reader,'Πόσα χρήματα είναι να εισπράξω σε 15 μέρες;')
+ check('assistant does not reveal payment metrics without payment permission','Επιβεβαιωμένες εισπράξεις' not in assistant_reader['text'] and 'δεν είναι διαθέσιμες' in assistant_reader['text'])
+ _,assistant_platform=ask(owner,'Πόσα συμβόλαια λήγουν σε 15 μέρες;')
+ check('platform assistant does not aggregate customer data across offices','συνδέσου' in assistant_platform['text'].lower() and all('offices' in l['href'] for l in assistant_platform['links']))
+ _,assistant_nav=ask(a,'Πού βρίσκω τους πελάτες;')
+ check('assistant retains local clickable navigation fallback',assistant_nav=={'handled':False})
+ response,assistant_invalid=ask(a,'Πόσα συμβόλαια λήγουν σε 9999 μέρες;')
+ check('assistant rejects unsupported oversized date intervals',response.status_code==400 and '366' in assistant_invalid['text'])
+ bad_assistant=a.post(BASE,data={'action':'assistant-ask','csrf':'invalid','question':'Πόσα συμβόλαια λήγουν σε 15 μέρες;'})
+ check('assistant endpoint requires CSRF',bad_assistant.status_code!=200)
  forecast10=a.get(BASE+'?page=overview&horizon=10d').text
  forecast15=a.get(BASE+'?page=overview&horizon=15d').text
  check('forecast dropdown exposes requested periods',all('value="'+k+'"' in forecast15 for k in ['10d','15d','20d','1m','3m','6m','ytd','custom']))
@@ -112,6 +136,9 @@ try:
  post(a,'payment-review',{'id':pid,'received':'100.00','received_on':TODAY,'reference':'BANK-1','decision':'confirm'});check('partial payment recorded',sql('SELECT status FROM payments')=='partial')
  post(a,'payment-review',{'id':pid,'received':'100.00','received_on':TODAY,'reference':'BANK-1','decision':'confirm'});check('duplicate receipt does not double credit',sql('SELECT received_cents FROM payments')=='10000')
  post(a,'payment-review',{'id':pid,'received':'140.00','received_on':TODAY,'reference':'BANK-2','decision':'confirm'});check('final receipt settles request',sql('SELECT status FROM payments')=='paid' and sql('SELECT SUM(amount_cents) FROM payment_entries')=='24000')
+ _,assistant_confirmed=ask(a,'Πόσα εισέπραξα μέσα στον μήνα;')
+ check('assistant actual receipts reflect confirmed payment entries','240,00' in assistant_confirmed['text'])
+
  r=a.get(BASE+'?page=analytics');check('dated receipt analytics','240,00 €' in r.text)
  # Import replay, transaction checkpoint, no duplicate rows on identical replay.
  stamp=run([PHP,'-r','echo gmdate("Y-m-d\\TH:i:s\\Z");']).stdout;payload={'schema_version':'talos.export.v1','source_id':'test-import','generated_at':stamp,'customers':[{'external_id':'EXT-C','full_name':'Import Customer'}],'policies':[{'external_id':'EXT-P','customer_external_id':'EXT-C','number':'EXT-001','branch':'Πυρός','expires_on':'2027-12-31','gross_premium':'120.00','net_premium':None}],'coverages':[]};raw=json.dumps(payload)
@@ -143,6 +170,10 @@ try:
  post(a,'payment-create',{'customer_id':hidden,'amount':'100.00','due_on':TODAY});hidpay=sql("SELECT id FROM payments WHERE customer_id='"+hidden+"'")
  post(a,'payment-review',{'id':hidpay,'received':'100.00','received_on':TODAY,'reference':'HIDDEN-1','decision':'confirm'})
  sql("UPDATE roles SET permissions='[\"overview.view\",\"customers.view\",\"policies.view\",\"files.view\",\"analytics.view\"]' WHERE name='Ανάγνωση πελατών'")
+ sql("UPDATE roles SET permissions=JSON_ARRAY_APPEND(permissions,'$','payments.view') WHERE name='Ανάγνωση πελατών'")
+ _,restricted_assistant=ask(reader,'Πόσα εισέπραξα μέσα στον μήνα;')
+ check('assistant receipt totals exclude same-office unassigned folders','240,00' in restricted_assistant['text'] and '340,00' not in restricted_assistant['text'])
+ sql("UPDATE roles SET permissions=JSON_REMOVE(permissions,'$[5]') WHERE name='Ανάγνωση πελατών'")
  r=reader.get(BASE+'?page=analytics');check('folder restrictions also apply to aggregate analytics','240,00 €' in r.text and '340,00 €' not in r.text)
  check('same-office unassigned customer blocked',reader.get(BASE+'?page=customer&id='+hidden).status_code==403)
  # Renewal scheduling doesn't repeat, email transport remains disabled by default.

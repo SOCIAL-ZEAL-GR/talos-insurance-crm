@@ -122,4 +122,14 @@ verify('CSV shields spreadsheet formulas after whitespace', Talos\uiCustomerCsvC
 verify('CSV preserves source codes and empty values', Talos\uiCustomerCsvCell('0003')==='0003' && Talos\uiCustomerCsvCell(null)==='');
 verify('CSV shields plus-prefixed phones from formula evaluation', Talos\uiCustomerCsvCell('+306901234567')==="'+306901234567");
 
+verify('assistant understands expected premiums question', Talos\assistantIntent('Πόσα χρήματα είναι να εισπράξω μέσα στον μήνα;')==='expected');
+verify('assistant understands actual receipts separately', Talos\assistantIntent('Πόσα εισέπραξα αυτόν τον μήνα;')==='received');
+verify('assistant interprets expiry question and navigation separately', Talos\assistantIntent('Πόσα συμβόλαια λήγουν σε 10 μέρες;')==='expiries' && Talos\assistantIntent('Πού βρίσκω τους πελάτες;')==='');
+verify('assistant calendar month boundaries', Talos\assistantRange('μέσα στον μήνα','2026-11-02')===['2026-11-01','2026-11-30']);
+verify('assistant next-month range crosses year', Talos\assistantRange('τον επόμενο μήνα','2026-12-15')===['2027-01-01','2027-01-31']);
+verify('assistant next ten days includes today', Talos\assistantRange('σε 10 μέρες','2026-11-02')===['2026-11-02','2026-11-11']);
+verify('assistant accepts exact ISO interval', Talos\assistantRange('από 2026-11-10 έως 2026-11-12','2026-11-02')===['2026-11-10','2026-11-12']);
+verify('assistant rejects oversized intervals', rejects(fn()=>Talos\assistantRange('σε 9999 μέρες','2026-11-02')));
+verify('assistant rejects ambiguous week interval', rejects(fn()=>Talos\assistantRange('σε δύο εβδομάδες','2026-11-02')));
+
 echo "PASS total " . $count . PHP_EOL;

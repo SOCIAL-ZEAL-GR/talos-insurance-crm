@@ -219,3 +219,6 @@
 #talos-panel-preview .customer-export-options{display:flex;flex-direction:column;margin-top:8px;padding:6px;background:var(--tl-surface);border:1px solid var(--tl-line);border-radius:9px}
 #talos-panel-preview .customer-export-options a{padding:10px 12px;border-radius:6px;font-size:12px}
 #talos-panel-preview .customer-export-options a:hover{background:var(--tl-bluefill);color:var(--tl-blue)}
+
+#talos-panel-preview .assistant-messages p{white-space:pre-line}
+#talos-panel-preview .assistant-route{display:inline-block;margin-top:5px;padding:6px 9px;border-radius:6px;background:var(--tl-bluefill);color:var(--tl-blue);font-size:12px;text-decoration:none}

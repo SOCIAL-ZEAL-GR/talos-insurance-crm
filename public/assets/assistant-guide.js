@@ -1,5 +1,5 @@
 'use strict';
-// Local, role-aware navigation only. No records, credentials or questions leave the browser.
+// Local role-aware navigation fallback. Metric questions use the same-origin PHP endpoint.
 (function (scope) {
   function topicFor(question) {
     const clean=question.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('el-GR');

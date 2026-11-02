@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "http_database_checks": 329,
+  "unit_cases": 63,
+  "assistant_js_cases": 17,
+  "new_checks": [
+    "Greek intent recognition",
+    "Calendar month and next-N-day boundaries",
+    "Bounded same-intent follow-up context",
+    "Expected premium distinct from confirmed payment entries",
+    "Actual receipt reflects approved payment",
+    "No payment totals without payment permission",
+    "No platform cross-office aggregation",
+    "Same-office folder isolation on receipts",
+    "CSRF protection",
+    "Oversized or unsupported interval rejection",
+    "Clickable role-aware local navigation retained"
+  ],
+  "browser_validation": "No new browser verification; current browser preview unavailable",
+  "external_ai_provider": false,
+  "schema_change": false
+}
