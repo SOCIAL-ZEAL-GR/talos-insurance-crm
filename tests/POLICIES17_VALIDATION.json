@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "http_database_checks": 389,
+  "php_unit_cases": 96,
+  "calendar_js_checks": 15,
+  "live_search_js_checks": 7,
+  "calendar_host_timezone_checks": [
+    "UTC",
+    "America/New_York",
+    "Pacific/Kiritimati"
+  ],
+  "php_lint_changed_files": 12,
+  "checks": [
+    "European form dates normalize to ISO SQL dates; existing ISO clients remain compatible",
+    "Greek Monday-first calendar; leap years, invalid dates, year boundaries and keyboard navigation implementation",
+    "Custom forecast ranges normalize dates before comparison",
+    "Settings permission and IANA validation protect timezone changes",
+    "Office timezone overrides are isolated; platform timezone is inherited otherwise",
+    "UTC timestamps remain unchanged in SQL while presentation converts across year boundaries",
+    "Policy filters share common height/margins and grouped actions; menus reset generic details margin and align at top"
+  ],
+  "browser_validation": "No new browser verification. Calendar interaction and layout require staging visual review; HTTP/SQL, date logic, markup and syntax verified.",
+  "schema_change": false,
+  "deployment_status": "Not deployed"
+}

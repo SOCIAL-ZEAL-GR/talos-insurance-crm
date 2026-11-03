@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "http_database_checks": 316,
+  "unit_cases": 54,
+  "new_checks": [
+    "Filtered CSV includes every matching page",
+    "Combined search and missing email",
+    "Second-page CSV membership and ordering",
+    "Out-of-range page clamp",
+    "Empty results retain CSV headers",
+    "Original source customer codes",
+    "All ignores UI filters but retains office isolation",
+    "Invalid scope rejection",
+    "Assigned-folder isolation in all three export modes",
+    "Menu retained inside live results",
+    "Spreadsheet formula shielding"
+  ],
+  "browser_validation": "Current browser preview could not be accessed; validated HTTP/SQL routes and generated markup"
+}

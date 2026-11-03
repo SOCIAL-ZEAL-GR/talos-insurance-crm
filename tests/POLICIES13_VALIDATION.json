@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "http_database_checks": 343,
+  "unit_cases": 67,
+  "live_search_js_checks": 7,
+  "checks": [
+    "Policy number searchable and separate column",
+    "Period tabs stay above search",
+    "Policy page-size below table",
+    "Branch icons recognize Latin and Greek labels",
+    "Literal insurer star preserved",
+    "CSV number search, page, branch/insurer and period filters",
+    "CSV permission enforcement and office scoping",
+    "Current period excludes historical fixtures while all/past retain them"
+  ],
+  "browser_validation": "No new browser verification; HTTP/SQL and markup checks passed",
+  "schema_change": false,
+  "pending": [
+    "Meaning and reconciliation of starred insurer source names",
+    "Global portfolio/history/quality statistics rule"
+  ]
+}

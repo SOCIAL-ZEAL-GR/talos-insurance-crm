@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "http_database_checks": 373,
+  "unit_cases": 82,
+  "live_search_js_checks": 7,
+  "checks": [
+    "Branch expiry and customer sort controls remain visible with active direction",
+    "Customer sort covers all accessible results",
+    "Prior-year hiding remains the default selection",
+    "Independent YTD rolling month and rolling quarter exclusions",
+    "Calendar subtraction clamps month end",
+    "Hidden-period state survives sort pagination and CSV",
+    "All-accessible CSV remains an explicit unfiltered export",
+    "Tow-truck for roadside assistance and modern motorboat shared across all views"
+  ],
+  "browser_validation": "No new browser verification; authenticated HTTP/SQL, pure date checks and generated markup validation",
+  "schema_change": false
+}

@@ -1,0 +1,25 @@
+{
+  "version": "1.1.0-preview.1",
+  "status": "passed_local_validation",
+  "php_syntax_files": 26,
+  "php_unit_cases": 30,
+  "http_mariadb_checks": 264,
+  "browser_checks": [
+    "Select size auto-applies without Search",
+    "Sort changes rows immediately",
+    "Second page changes records and preserves sort",
+    "Search resets page and preserves size/sort",
+    "Edited customer city persists after full reload",
+    "Policy coverage tab reads stored SQL rows",
+    "Paperclip help opens and answers local navigation question",
+    "3D transparent character directly opens the guide without visible button chrome"
+  ],
+  "data_used": "Synthetic records in disposable development PHP/MariaDB installation",
+  "live_deployed": false,
+  "mobile_browser_verified": false,
+  "ai_provider_connected": false,
+  "native_test_fix": "Coverage assertion selects the Liability record by label instead of an arbitrary first SQL row",
+  "validated_at_utc": "2026-11-01T02:51:58.668038+00:00",
+  "assistant_asset": "public/assets/assistant/talos-paperclip-3d.png",
+  "assistant_asset_type": "Transparent 3D-rendered PNG, not a WebGL mesh"
+}

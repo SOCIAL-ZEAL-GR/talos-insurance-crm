@@ -47,6 +47,7 @@ function login(string $mail, string $password): bool
     }
     q("DELETE FROM login_attempts WHERE fingerprint=?", [$fingerprint]);
     session_regenerate_id(true);
+    unset($_SESSION['workspace_test']);
     $_SESSION["user_id"] = $u["id"];
     $_SESSION["session_version"] = (int) $u["session_version"];
     $_SESSION["csrf"] = bin2hex(random_bytes(32));
@@ -344,7 +345,7 @@ function metricData(bool $platform, string $from, string $to): array
     }
     if ($platform) {
         // Boundaries and grouping use the office timezone, including DST changes.
-        $tz = new \DateTimeZone("Europe/Athens");
+        $tz = new \DateTimeZone(date_default_timezone_get());
         $utc = new \DateTimeZone("UTC");
         $start = (new \DateTimeImmutable($from . " 00:00:00", $tz))
             ->setTimezone($utc)
@@ -408,12 +409,16 @@ function metricData(bool $platform, string $from, string $to): array
 /** Schedule only service email; one reminder per policy expiry and channel. */
 function queueRenewalReminders(int $days = 10): int
 {
-    $target = date("Y-m-d", strtotime("+" . max(1, min(90, $days)) . " days"));
     $count = 0;
+    foreach (rows('SELECT id FROM offices WHERE status=?', ['active']) as $office) {
+        if (workspaceIsDemoOffice($office['id'])) continue;
+        $localNow = new \DateTimeImmutable('today', new \DateTimeZone(timezoneForScope($office['id'])));
+        $officeToday = $localNow->format('Y-m-d');
+        $target = $localNow->modify('+'.max(1, min(90, $days)).' days')->format('Y-m-d');
     foreach (
         rows(
-            "SELECT p.*,c.name customer_name,c.email,c.channel,o.subscription_end,o.status office_status FROM policies p JOIN customers c ON c.id=p.customer_id JOIN offices o ON o.id=p.office_id WHERE p.expires_on=? AND p.management<>?",
-            [$target, "cancelled"],
+            "SELECT p.*,c.name customer_name,c.email,c.channel,o.subscription_end,o.status office_status FROM policies p JOIN customers c ON c.id=p.customer_id JOIN offices o ON o.id=p.office_id WHERE p.office_id=? AND p.expires_on=? AND p.management<>?",
+            [$office["id"], $target, "cancelled"],
         )
         as $p
     ) {
@@ -421,7 +426,7 @@ function queueRenewalReminders(int $days = 10): int
             !$p["email"] ||
             $p["channel"] !== "email" ||
             $p["office_status"] !== "active" ||
-            ($p["subscription_end"] && $p["subscription_end"] < today())
+            ($p["subscription_end"] && $p["subscription_end"] < $officeToday)
         ) {
             continue;
         }
@@ -443,12 +448,13 @@ function queueRenewalReminders(int $days = 10): int
                 "Το συμβόλαιο " .
                     $p["number"] .
                     " λήγει στις " .
-                    $p["expires_on"] .
+                    uiDate($p["expires_on"]) .
                     ". Επικοινωνήστε με το ασφαλιστικό γραφείο για έλεγχο ανανέωσης. Η υπενθύμιση δεν επιβεβαιώνει ανανέωση.",
                 $p["office_id"],
             );
             return 1;
         });
+    }
     }
     return $count;
 }

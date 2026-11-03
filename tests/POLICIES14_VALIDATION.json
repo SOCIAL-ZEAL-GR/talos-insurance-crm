@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "http_database_checks": 358,
+  "unit_cases": 71,
+  "live_search_js_checks": 7,
+  "checks": [
+    "Category-specific inline SVG in card and list without icon JS dependency",
+    "Category symbols retain raw dropdown values",
+    "Custom title independent of description and preserved by import update",
+    "Missing gross/net/linked-document filters also apply to CSV",
+    "Branch ordering matches SQL for whole result set",
+    "Sort header direction and retained filter state",
+    "Historical policies excluded by default but retained in DB",
+    "History checkbox and past-period opt-in",
+    "Filtered CSV respects historical visibility; all CSV includes accessible history",
+    "Custom title edit preserves unknown gross premium"
+  ],
+  "browser_validation": "No new browser verification; authenticated HTTP/SQL and generated markup validation",
+  "schema_change": false,
+  "pending": [
+    "Per-branch choices for unknown or grouped icons",
+    "Meaning of starred source insurer names",
+    "Global statistics and customer-card historical/quality rules"
+  ]
+}

@@ -1,0 +1,30 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {parse, display, iso, monthDays} = require('../public/assets/date-picker.js');
+let count = 0;
+function check(label, fn) { fn(); count++; console.log('PASS ' + label); }
+check('day precedes month', () => assert.equal(iso(parse('11/02/2026')), '2026-02-11'));
+check('European display roundtrip', () => assert.equal(display(parse('02/11/2026')), '02/11/2026'));
+check('leap day accepted', () => assert.equal(iso(parse('29/02/2028')), '2028-02-29'));
+check('non-leap day rejected', () => assert.equal(parse('29/02/2026'), null));
+check('invalid month end rejected', () => assert.equal(parse('31/04/2026'), null));
+check('American month-first date rejected', () => assert.equal(parse('11/30/2026'), null));
+check('empty and partial values rejected', () => { assert.equal(parse(''), null); assert.equal(parse('2/11/2026'), null); });
+check('year zero rejected', () => assert.equal(parse('01/01/0000'), null));
+check('years before 100 are not remapped to twentieth century', () => assert.equal(iso(parse('01/01/0099')), '0099-01-01'));
+check('calendar begins on Monday', () => assert.equal(monthDays(2026, 11)[0].getUTCDay(), 1));
+check('Sunday first-of-month follows six previous month dates', () => assert.equal(iso(monthDays(2026, 11)[0]), '2026-10-26'));
+check('calendar contains each day of November once', () => assert.equal(monthDays(2026, 11).filter(d => d.getUTCMonth() === 10).length, 30));
+check('calendar crosses year boundary', () => assert.equal(iso(monthDays(2026, 1)[0]), '2025-12-29'));
+check('grid includes leap day', () => assert.equal(monthDays(2028, 2).filter(d => iso(d) === '2028-02-29').length, 1));
+check('all weeks have seven consecutive calendar days', () => { const days = monthDays(2026, 3); assert.equal(days.length, 42); for (let i = 1; i < days.length; i++) assert.equal(days[i] - days[i - 1], 86400000); });
+check('calendar can initialize newly replaced live-search results', () => {
+ const vm=require('node:vm'),fs=require('node:fs');let calls=0;
+ const document={querySelectorAll(){return [];},addEventListener(){}};
+ const window={addEventListener(){}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../public/assets/date-picker.js'),'utf8'),{document,window,Intl,Date});
+ assert.equal(typeof window.TalosDates.init,'function');
+ window.TalosDates.init({querySelectorAll(){calls++;return [];}});
+ assert.equal(calls,1);
+});
+console.log('PASS total ' + count);

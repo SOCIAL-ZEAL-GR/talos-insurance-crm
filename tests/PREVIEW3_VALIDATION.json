@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "php_database_http_checks": 286,
+  "live_search_async_checks": 7,
+  "assistant_checks_unchanged": 12,
+  "browser": "Real isolated PHP/MariaDB with synthetic customers",
+  "browser_checks": [
+    "Typing name updates actual SQL results without submit",
+    "Input focus remains in search field",
+    "Column preferences survive fetched results",
+    "Empty results stay visible when ID is hidden",
+    "Clearing restores records",
+    "Changing page size works without full reload",
+    "Typing from page two resets first page preserving size",
+    "Source ID finds matching rows"
+  ],
+  "not_included": "Full intermediary PDF acceptance workflow; see docs/INTERMEDIARY_NOTICE_PENDING.el.md"
+}

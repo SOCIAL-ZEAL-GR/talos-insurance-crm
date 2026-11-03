@@ -1,0 +1,29 @@
+{
+  "status": "passed",
+  "http_database_checks": 459,
+  "php_unit_cases": 109,
+  "assistant_js_checks": 23,
+  "live_search_js_checks": 7,
+  "calendar_js_checks": 15,
+  "php_lint_changed_files": 12,
+  "manual_pdf_pages": 9,
+  "manual_visual_review": "All nine pages rendered and inspected; final amended bridge page rechecked",
+  "schema_change": false,
+  "checks": [
+    "Product catalogue and portfolio search, sorting and pagination",
+    "Coverage label and terms search with live totals",
+    "Needs creation editing status and date filters",
+    "Customer period filters shared by list and filtered CSV",
+    "Analytics range controls, authorized datasets, financial aggregates and paginated detail",
+    "Quality audit tabs, current-year baseline and historical option",
+    "Platform-editable BlueByte rules with visible active/inactive state and before/after office audit",
+    "Saving rules never runs an import",
+    "Copied portfolio with orphaned source namespaces blocks new BlueByte preview/apply pending controlled mapping",
+    "WordPress per-office encrypted application-password configuration and platform grants",
+    "Role and folder assignment permissions, office settings, bank/IRIS validation and request replies",
+    "Page-aware assistant suggestions, deep links and route permissions"
+  ],
+  "browser_validation": "No new rendered application browser verification. HTTP/SQL, generated HTML and JS logic were tested. Manual PDF visually reviewed.",
+  "external_provider_validation": "No real Google Drive folder or WordPress site authenticated in this session; requires office credentials and target testing.",
+  "deployment_status": "Not deployed to hosting"
+}

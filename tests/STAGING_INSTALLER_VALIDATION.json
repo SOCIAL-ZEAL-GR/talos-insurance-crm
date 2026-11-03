@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "base_source_commit": "5c6abc91554ca445ab8e1bff3a33373f776c48e2",
+  "scope": "Extracted full installer in a disposable PHP 8.3 / MariaDB runtime, never live",
+  "http_database_checks": 264,
+  "php_unit_cases": 30,
+  "php_files_linted": 26,
+  "javascript_syntax": "passed",
+  "archive_crc_and_sha256_manifest": "passed",
+  "fresh_installer_dependencies": [
+    "database/migrations/001_initial.sql",
+    "config/.htaccess",
+    "storage/.htaccess",
+    "public/install.php",
+    "public/assets/assistant/talos-paperclip-3d.png"
+  ],
+  "credentials_and_customer_data_included": false,
+  "production_deployed": false,
+  "limitations": [
+    "Hosting-specific PHP configuration and permissions require server preflight",
+    "This is an initial complete staging candidate, not the final user-approved redesign",
+    "Import performance and imported-record comparison are deferred",
+    "No new browser QA was performed during this packaging step"
+  ]
+}

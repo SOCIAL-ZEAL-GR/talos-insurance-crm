@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "http_database_checks": 306,
+  "unit_cases": 51,
+  "live_search_js_checks": 7,
+  "browser_checks": [
+    "Missing policies filters 43 customers to 42",
+    "Bottom page size updates to 10 without losing filter",
+    "Page 2 retains missing filter",
+    "Page size on page 2 resets to page 1",
+    "Bottom control survives partial result replacement"
+  ],
+  "filter_options": [
+    "Any missing detail",
+    "Email",
+    "Both phone fields",
+    "Email and both phone fields",
+    "Communication consent",
+    "No policies"
+  ]
+}

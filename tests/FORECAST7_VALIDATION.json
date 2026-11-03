@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "http_database_checks": 297,
+  "unit_cases": 46,
+  "browser_checks": [
+    "Greek period labels and line selector",
+    "Custom dates apply and preserve line selection",
+    "All five custom filter controls share y=472.71875 and height=42px"
+  ],
+  "basis": "Same scoped expiry-based known premiums as preview.6; no payments comparison added",
+  "pending": [
+    "Expected versus received comparison using recorded payments",
+    "Full intermediary PDF acceptance",
+    "Continuous mascot idle motion"
+  ]
+}

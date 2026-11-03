@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "full_http_database_checks": 478,
+  "new_binding_checks": 19,
+  "mode": "read_only",
+  "databases": "Two disposable MariaDB schemas, same copy workflow as the staging snapshot",
+  "checks": [
+    "Original snapshot identity and checksum",
+    "Exact source-code mapping and policy/customer relationships",
+    "Source changes since export and preserved local contact changes",
+    "Coverage ownership ambiguity, existing links, unowned rows and local additions",
+    "Unknown amounts remain different from zero",
+    "Namespace name conflicts and missing source checkpoints",
+    "No source or target data changes and preserved config/settings",
+    "Refuses apply argument, same installation, production target and corrupt archive"
+  ],
+  "remote_server_execution": "Not run on the user server; awaiting its diagnostic report",
+  "application_version": "1.1.0-preview.19 unchanged"
+}
