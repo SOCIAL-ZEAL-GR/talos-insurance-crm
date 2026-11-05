@@ -170,6 +170,7 @@ function previewImport(string $raw): string
 function previewImportForOffice(string $raw, string $oid): string
 {
     $v = validateExport($raw);
+    assertBridgeSourceBinding($oid, (string)$v['data']['source_id'], isset($v['data']['bluebyte']));
     if (isset($v["data"]["bluebyte"])) {
         blueByteHistoryPath($oid, $v["data"]["bluebyte"]);
     }
@@ -213,6 +214,12 @@ function previewImportForOffice(string $raw, string $oid): string
         "status" => $decision,
         "created_at" => now(),
     ]);
+    if($decision==="identical" && wfReady()){
+        $snapshot=importStatSnapshot($oid,$s["id"]);
+        $changes=[];foreach(["customers","policies"] as $key){$changes[$key."_new"]=0;$changes[$key."_updated"]=0;$changes[$key."_unchanged"]=count($v["data"][$key]);}
+        if(array_key_exists("coverages",$v["data"])){$changes["coverages_new"]=0;$changes["coverages_updated"]=0;$changes["coverages_unchanged"]=count($v["data"]["coverages"]);}
+        importStatSave($id,$oid,$s["id"],$snapshot,$snapshot,importStatInput($v["data"]),$changes,"identical");
+    }
     sourceAudit($oid, "import.preview", $id, ["decision" => $decision]);
     return $id;
 }
@@ -300,11 +307,16 @@ function applyImportForOffice(
             throw new \DomainException("Το import δεν είναι έτοιμο.");
         }
         $v = validateExport($r["payload"]);
+        assertBridgeSourceBinding($oid, (string)$v['data']['source_id'], isset($v['data']['bluebyte']));
         if (importDecision($s, $v) !== "ready") {
             throw new \DomainException(
                 "Το σημείο συγχρονισμού άλλαξε. Κάντε νέα προεπισκόπηση.",
             );
         }
+        // Serialize portfolio snapshots within this office; source checkpoints remain unchanged.
+        q("SELECT id FROM offices WHERE id=? FOR UPDATE",[$oid]);
+        $statBefore=wfReady()?importStatSnapshot($oid,$s["id"]):null;
+        $statInput=wfReady()?importStatInput($v["data"]):null;
         $prefix = $s["id"] . ":";
         $map = [];
         $pmap = [];
@@ -445,6 +457,10 @@ function applyImportForOffice(
                 $progress($processed, $total);
             }
         }
+        $coverageBefore=[];
+        if($statBefore!==null && $pmap && array_key_exists("coverages",$v["data"])) {
+            $coverageBefore=importStatCoverages(rows("SELECT * FROM coverages WHERE source_id=? AND policy_id IN (".implode(",",array_fill(0,count($pmap),"?")).")",[$s["id"],...array_values($pmap)]));
+        }
         // A coverage list explicitly present in the export replaces source-derived coverage.
         if (array_key_exists("coverages", $v["data"])) {
             foreach ($pmap as $pid) {
@@ -516,6 +532,11 @@ function applyImportForOffice(
             ],
             $id,
         );
+        if($statBefore!==null){
+            $coverageAfter=($pmap && array_key_exists("coverages",$v["data"]))?importStatCoverages(rows("SELECT * FROM coverages WHERE source_id=? AND policy_id IN (".implode(",",array_fill(0,count($pmap),"?")).")",[$s["id"],...array_values($pmap)])):[];
+            $coverageChanges=array_key_exists("coverages",$v["data"])?importStatCoverageChanges($coverageBefore,$coverageAfter):[];
+            importStatSave($id,$oid,$s["id"],$statBefore,importStatSnapshot($oid,$s["id"]),$statInput,$stats+$coverageChanges);
+        }
         sourceAudit($oid, "import.applied", $id, [
             "customers" => $v["customers"],
             "policies" => $v["policies"],

@@ -7,6 +7,7 @@ the host. The first run discovers metadata only (exit 3); it does not guess join
 from __future__ import annotations
 import argparse, contextlib, datetime as dt, decimal, hashlib, json, os, pathlib
 import re, shutil, signal, struct, sys, tempfile, threading, time, uuid, zlib
+import fnmatch, stat, zipfile
 
 MAX_EXPANDED = 2 * 1024**3
 MAX_EXPORT = 20 * 1024**2
@@ -16,6 +17,65 @@ def emit(stage, done=None, total=None, unit=''):
         print(json.dumps(dict(stage=stage, done=done, total=total, unit=unit)), flush=True)
 
 class BridgeError(Exception): pass
+def backup_matches(name, selector):
+    if not isinstance(selector, str) or not selector or len(selector.encode('utf-8')) > 180 or not selector.lower().endswith('.bak') or any(c in selector for c in '/\\:[]') or any(ord(c)<32 or ord(c)==127 for c in selector):
+        raise BridgeError('Invalid database .bak name or pattern')
+    return fnmatch.fnmatchcase(name.casefold(), selector.casefold())
+
+def read_sql_zip(path, output=None, selected=None):
+    """Validate the archive inventory, then stream exactly one configured SQL backup."""
+    path=pathlib.Path(path)
+    if path.stat().st_size > 512*1024**2: raise BridgeError('Backup exceeds limit')
+    try:
+        with zipfile.ZipFile(path) as archive:
+            entries=archive.infolist()
+            if not entries or len(entries)>10000: raise BridgeError('Invalid ZIP entry count')
+            seen=set();databases=[];expanded=0;matches=[]
+            for entry in entries:
+                name=entry.filename.replace('\\','/');key=name.casefold()
+                if name.startswith('/') or ':' in name or '\0' in name or '..' in name.split('/') or key in seen or stat.S_ISLNK(entry.external_attr>>16):
+                    raise BridgeError('Unsafe or duplicate ZIP path')
+                seen.add(key);expanded+=entry.file_size
+                if expanded>MAX_EXPANDED: raise BridgeError('Expanded backup exceeds limit')
+                if entry.flag_bits & 1: raise BridgeError('Encrypted ZIP is unsupported')
+                if entry.is_dir():continue
+                if name.lower().endswith(('.json','.bck')): raise BridgeError('Mixed SQL ZIP payloads are unsupported')
+                if not name.lower().endswith('.bak'):continue
+                base=name.rsplit('/',1)[-1]
+                with archive.open(entry) as stream:
+                    if stream.read(4)!=b'TAPE': raise BridgeError('Unsupported database backup')
+                databases.append(dict(name=base,bytes=entry.file_size))
+                if selected is not None and backup_matches(base,selected):matches.append(entry)
+            if not databases:raise BridgeError('ZIP contains no SQL .bak database')
+            if selected is not None and len(matches)!=1:raise BridgeError('Database pattern must match exactly one .bak file')
+            if output is not None:
+                if selected is None:raise BridgeError('Database selection is required')
+                entry=matches[0];written=0;last=0
+                try:
+                    with archive.open(entry) as stream, open(output,'wb') as destination:
+                        os.chmod(output,0o600)
+                        while True:
+                            chunk=stream.read(1024**2)
+                            if not chunk:break
+                            written+=len(chunk)
+                            if written>entry.file_size or written>MAX_EXPANDED:raise BridgeError('SQL backup exceeds declared size')
+                            destination.write(chunk)
+                            if time.monotonic()-last>0.5:
+                                emit('unpacking',written,entry.file_size,'bytes');last=time.monotonic()
+                    if written!=entry.file_size:raise BridgeError('SQL backup size mismatch')
+                    emit('unpacking',written,entry.file_size,'bytes')
+                except Exception:
+                    pathlib.Path(output).unlink(missing_ok=True)
+                    raise
+            return dict(format='sql_zip',databases=databases,reports=0,expanded_bytes=expanded,
+                        selected_database=matches[0].filename if matches else None)
+    except (zipfile.BadZipFile, NotImplementedError, RuntimeError, EOFError, zlib.error) as e:
+        raise BridgeError('Invalid, corrupted or unsupported SQL backup ZIP') from e
+
+def read_source_backup(path, output=None, selected=None):
+    if zipfile.is_zipfile(path):return read_sql_zip(path,output,selected)
+    return read_bluebyte(path,output,selected)
+
 def exact(f, n):
     b=f.read(n)
     if len(b)!=n: raise BridgeError('Truncated backup')
@@ -43,7 +103,7 @@ def read_bluebyte(path, output=None, selected=None):
             base=name.replace('\\','/').split('/')[-1]
             is_list=raw==b'FILE:LIST'
             if entries==0 and not is_list: raise BridgeError('Missing file list')
-            chosen=not is_list and selected is not None and base==selected
+            chosen=not is_list and selected is not None and backup_matches(base,selected)
             if chosen:
                 selected_count+=1
                 if selected_count!=1 or not base.lower().endswith('.bak'): raise BridgeError('Ambiguous database selection')
@@ -227,7 +287,7 @@ def run(config, office, path, output, schema_output, tenant=None):
         backup=directory/'input.bak';db_created=False;connection=None;stop=threading.Event();monitor=None
         sql_path=config['sql_shared_dir'].rstrip('/')+'/'+job+'/input.bak'
         try:
-            inventory=read_bluebyte(path,backup,tenant['backup_name'])
+            inventory=read_source_backup(path,backup,tenant['backup_name'])
             # SQL container reads only the generated backup. No archive path is used.
             os.chmod(directory,0o755);os.chmod(backup,0o644)
             connection=connect();cur=connection.cursor()
@@ -274,7 +334,13 @@ def run(config, office, path, output, schema_output, tenant=None):
                 payload['bluebyte']['rule_sha256']=tenant['rule_sha256']
             else:
                 if not spec:return 3
-                payload=export_data(cur,spec,meta,tenant.get('source_id','bluebyte'),inventory['generated_at'])
+                generated=inventory.get('generated_at')
+                if inventory.get('format')=='sql_zip':
+                    backup_time=full[0].get('BackupFinishDate')
+                    if not isinstance(backup_time,(dt.datetime,dt.date)):raise BridgeError('Missing SQL backup completion timestamp')
+                    from zoneinfo import ZoneInfo
+                    generated=backup_time.replace(tzinfo=ZoneInfo(tenant.get('source_timezone','Europe/Athens'))).astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+                payload=export_data(cur,spec,meta,tenant.get('source_id','bluebyte'),generated)
             emit('validating');write_private(output,payload)
             return 0
         finally:
@@ -293,7 +359,7 @@ def run(config, office, path, output, schema_output, tenant=None):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--config');p.add_argument('--office');p.add_argument('--input',required=True);p.add_argument('--output');p.add_argument('--schema');p.add_argument('--tenant');p.add_argument('--inspect-only',action='store_true');a=p.parse_args()
     if a.inspect_only:
-        result=read_bluebyte(a.input);print(json.dumps(dict(inventory=result),ensure_ascii=False));return 0
+        result=read_source_backup(a.input);print(json.dumps(dict(inventory=result),ensure_ascii=False));return 0
     if not all([a.config,a.office,a.output,a.schema]):raise BridgeError('Missing private bridge configuration')
     config=json.loads(pathlib.Path(a.config).read_text())
     return run(config,a.office,a.input,a.output,a.schema,json.loads(pathlib.Path(a.tenant).read_text()) if a.tenant else None)

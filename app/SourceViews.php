@@ -43,6 +43,10 @@ function sourceAction(string $action): never
             $interval = boundedInt("interval_minutes", 5, 1440);
             $canonical = input("canonical_source", 150);
             $adapter = input("import_preset", 40);
+            $grant = bridgeAccess($oid);
+            $backup = array_key_exists('backup_name', $_POST)
+                ? input('backup_name', 180) : ($grant['backup_name'] ?? '');
+            if ($backup !== '') $backup = validateBackupSelector($backup);
             if ($adapter !== "") {
                 selectedImportPreset($oid, $adapter);
                 bridgeGuard(
@@ -100,6 +104,10 @@ function sourceAction(string $action): never
                 "import_preset" => $adapter,
             ];
             blueByteSaveFilter($oid);
+            // Office users may configure their database selector, never bridge grants or source identity.
+            if ($backup !== ($grant['backup_name'] ?? '')) {
+                setSetting('bridge_access', array_replace($grant, ['backup_name' => $backup]), $oid);
+            }
             setSetting("drive_source_credentials", $cred, $oid);
             setSetting("drive_source", $cfg, $oid);
             $mode =
@@ -254,6 +262,8 @@ function sourcePanel(): string
         $adapters,
         $cfg["import_preset"] ?? "",
     );
+    $body .= field('backup_name', 'Βάση μέσα στο backup · όνομα ή φίλτρο .bak', bridgeAccess($oid)['backup_name'] ?? '')
+        . '<small>Για ZIP με ημερομηνία/ώρα στο όνομα της βάσης, π.χ. *.01_01048_PAPANAGNOS.bak. Πρέπει να ταιριάζει ακριβώς ένα αρχείο. Το φίλτρο αφορά την εσωτερική βάση, όχι το ZIP στο Drive.</small>';
     $options = ["" => "Πρώτη εισαγωγή με έλεγχο"];
     foreach (
         rows(

@@ -1,0 +1,515 @@
+{
+  "imported_at": "2026-11-05",
+  "version": "1.1.0",
+  "repository": "SOCIAL-ZEAL-GR/talos-insurance-crm",
+  "previous_main": "433bf2ba2310ad71e5384d4917b1f6a18041a933",
+  "source_files": [
+    {
+      "path": ".htaccess",
+      "blob_sha": "31e9d1a8c9f8ba967f8dc490765b716aefe87cd8",
+      "size": 87
+    },
+    {
+      "path": "README.el.md",
+      "blob_sha": "df96a6b56d1481c08185c647f7c4a0797e6f53db",
+      "size": 18443
+    },
+    {
+      "path": "RELEASE.json",
+      "blob_sha": "2654033c965657c98bada423a2b5fbf00c6059c6",
+      "size": 1140
+    },
+    {
+      "path": "START_HERE.el.txt",
+      "blob_sha": "df96a6b56d1481c08185c647f7c4a0797e6f53db",
+      "size": 18443
+    },
+    {
+      "path": "app/Actions.php",
+      "blob_sha": "12b8d8f0dbd5a01634c9d451252a0d15a5c72485",
+      "size": 43712
+    },
+    {
+      "path": "app/Assistant.php",
+      "blob_sha": "d239c9b4204627e170eae664e8b5462f3f5a5adc",
+      "size": 10866
+    },
+    {
+      "path": "app/Backup.php",
+      "blob_sha": "a26916ffea5c2d9a1b1d7c5c05ee465aec47d31c",
+      "size": 12719
+    },
+    {
+      "path": "app/BlueByte.php",
+      "blob_sha": "9b90842ec7b7e91e15acd68d26edaeea93b12a17",
+      "size": 21899
+    },
+    {
+      "path": "app/BridgeAdmin.php",
+      "blob_sha": "d5bdecc4fe3e263f7a264e3e722cde101454f08d",
+      "size": 29284
+    },
+    {
+      "path": "app/ClientPortal.php",
+      "blob_sha": "d3fea7db75489165d2332215f6f0b7e4fce1426c",
+      "size": 15133
+    },
+    {
+      "path": "app/Commerce.php",
+      "blob_sha": "8050499e63165a1d03d8ee10dc51849d3ce63b72",
+      "size": 12524
+    },
+    {
+      "path": "app/Core.php",
+      "blob_sha": "b6642d98c9f16cacf8fb11fa08b5adfb09ca8d34",
+      "size": 15369
+    },
+    {
+      "path": "app/Domain.php",
+      "blob_sha": "55daa24e80611a772b0c835b57e3098ff95b20fe",
+      "size": 16511
+    },
+    {
+      "path": "app/DriveSource.php",
+      "blob_sha": "64963e7954386a84f914718a5418642c0ef65dce",
+      "size": 11130
+    },
+    {
+      "path": "app/ForecastUi.php",
+      "blob_sha": "f20269eb845f1d51b8b5d508da83bf6cb10289b3",
+      "size": 9156
+    },
+    {
+      "path": "app/Import.php",
+      "blob_sha": "a35cad5fdfc535578704ffeec17a781a075bc999",
+      "size": 20861
+    },
+    {
+      "path": "app/ImportAdapters.php",
+      "blob_sha": "c18c0f30c7eaab01ef337fd433f504644446a05c",
+      "size": 22914
+    },
+    {
+      "path": "app/ImportPresetViews.php",
+      "blob_sha": "6a3c3bf586d7474c4c9a347d35c04aaeae1e6b22",
+      "size": 20001
+    },
+    {
+      "path": "app/ImportProgress.php",
+      "blob_sha": "39fd5039152a59db1f1264babd066284da636447",
+      "size": 7187
+    },
+    {
+      "path": "app/ImportStatistics.php",
+      "blob_sha": "7a3d8e17dd097f5d20318280382f67ff4a98b758",
+      "size": 8604
+    },
+    {
+      "path": "app/Installer.php",
+      "blob_sha": "d751e3b1606780084cffba00c6be9b1d14ac47e7",
+      "size": 6741
+    },
+    {
+      "path": "app/Locale.php",
+      "blob_sha": "45add09c353f2a29ce0de410cb6a68832c28083d",
+      "size": 2147
+    },
+    {
+      "path": "app/Mail.php",
+      "blob_sha": "59d20b469bbf69ff06a9d423c9f31b0519fecb48",
+      "size": 11950
+    },
+    {
+      "path": "app/MailFeedback.php",
+      "blob_sha": "55c0f1c4c4943c4be92950ff630f46197af6220f",
+      "size": 5300
+    },
+    {
+      "path": "app/OfficeConnections.php",
+      "blob_sha": "735f84f9f45dd6d1fed3ba10b677853f0fecb2a8",
+      "size": 10572
+    },
+    {
+      "path": "app/OperationsUi.php",
+      "blob_sha": "695b0ad833e4b0374297ac4ec474dff6d0df4d70",
+      "size": 42266
+    },
+    {
+      "path": "app/Policy.php",
+      "blob_sha": "2db4aa802091cfca20af40d794d1dfecde217dc1",
+      "size": 6994
+    },
+    {
+      "path": "app/PolicyIcons.php",
+      "blob_sha": "1c1b3d1e1bb52a8a023eb303834946a8e23ee9bf",
+      "size": 7531
+    },
+    {
+      "path": "app/PolicyUi.php",
+      "blob_sha": "95201ca1abc47d287134ff2133129d558a697311",
+      "size": 16458
+    },
+    {
+      "path": "app/Presentation.php",
+      "blob_sha": "77da310c979ebd06144791ebdaa2bddc5f53155a",
+      "size": 28948
+    },
+    {
+      "path": "app/Settings.php",
+      "blob_sha": "e38400716f11de6dccb9e872090d261844d598a6",
+      "size": 37201
+    },
+    {
+      "path": "app/SourceArchive.php",
+      "blob_sha": "d238fbb7e4e6ccd7766300531c2ecd5c391d2edb",
+      "size": 16995
+    },
+    {
+      "path": "app/SourceBridge.php",
+      "blob_sha": "18db1a08479bcacd2379d8a0aefd9d0dc4e0dd68",
+      "size": 9016
+    },
+    {
+      "path": "app/SourceSync.php",
+      "blob_sha": "34763909aa3e14880a1918a246bbc385d7414976",
+      "size": 29751
+    },
+    {
+      "path": "app/SourceViews.php",
+      "blob_sha": "ad955f75b62accd51eb957d2d50070721aa3831f",
+      "size": 19477
+    },
+    {
+      "path": "app/TestWorkspaces.php",
+      "blob_sha": "98b96383bb00725776b292281feaf9b9879c7224",
+      "size": 19811
+    },
+    {
+      "path": "app/Views.php",
+      "blob_sha": "94b804b1463bc8a8026a186962cb34867013cd4a",
+      "size": 91689
+    },
+    {
+      "path": "app/Workflow.php",
+      "blob_sha": "b775c0b012569bdb0c30d0133c1125c8749cfdce",
+      "size": 32659
+    },
+    {
+      "path": "app/WorkflowUi.php",
+      "blob_sha": "6f6961fa7d39fe2760417aecea76e2f99230a893",
+      "size": 29969
+    },
+    {
+      "path": "app/WorkspaceUi.php",
+      "blob_sha": "7873cb1114b1bc3bfcf395d610fbc227b5d5849c",
+      "size": 20463
+    },
+    {
+      "path": "app/bootstrap.php",
+      "blob_sha": "c4d6d64a6455427d4a1b5ce0e2543ca7d622a369",
+      "size": 4675
+    },
+    {
+      "path": "bin/bridge/Export-BluebyteSchema.ps1",
+      "blob_sha": "03d9402d76b7795bfed3b37b7cf1c5d091b5e3c6",
+      "size": 4561
+    },
+    {
+      "path": "bin/bridge/bluebyte_bridge.py",
+      "blob_sha": "283e290e6ff3efa5efcb2c581d1b08182987243a",
+      "size": 25963
+    },
+    {
+      "path": "bin/bridge/bluebyte_native.py",
+      "blob_sha": "bf2bed5af49311e944612a98c1ba86ce6acd4ca8",
+      "size": 18687
+    },
+    {
+      "path": "bin/bridge/office-id.php",
+      "blob_sha": "977af7d05066247b58295c1d9accc7d19b02e977",
+      "size": 341
+    },
+    {
+      "path": "bin/bridge/requirements.txt",
+      "blob_sha": "196fea632c13a3e013138df4561f6784c5a39c2d",
+      "size": 15
+    },
+    {
+      "path": "bin/bridge/setup_host.py",
+      "blob_sha": "918d475af70da57e317b4911dd58bd7de6037a1f",
+      "size": 6436
+    },
+    {
+      "path": "bin/build-installer.py",
+      "blob_sha": "c619d63358824cf92e457832b9724b7a98b8d81f",
+      "size": 2600
+    },
+    {
+      "path": "bin/build-launch.py",
+      "blob_sha": "3beb05336fa882e6a07d4539da2d7e5ca57f364f",
+      "size": 2392
+    },
+    {
+      "path": "bin/build-release.py",
+      "blob_sha": "7da2ab1585c7d3d864064c06445aee5c84cae820",
+      "size": 1583
+    },
+    {
+      "path": "bin/commerce-link.php",
+      "blob_sha": "f7ececf5a342138e5ed2fb83c04c5bd5e6d64e3c",
+      "size": 1990
+    },
+    {
+      "path": "bin/console.php",
+      "blob_sha": "17de059bf37f967795fedcfae8d7520969ed0450",
+      "size": 5081
+    },
+    {
+      "path": "bin/inspect-source.php",
+      "blob_sha": "5d803b21b0455125662ae92721d233f805a7d828",
+      "size": 703
+    },
+    {
+      "path": "bin/launch-configure.php",
+      "blob_sha": "d69508d66e5765b8876a18d635b90df87ca80415",
+      "size": 3923
+    },
+    {
+      "path": "bin/portfolio-binding-check.php",
+      "blob_sha": "edbed327626fd387273a722eda5d411750c3ee91",
+      "size": 14398
+    },
+    {
+      "path": "bin/portfolio-binding-repair.php",
+      "blob_sha": "ab9a591dba8ba534584d0c63631a2291e5b1f92b",
+      "size": 17246
+    },
+    {
+      "path": "bin/portfolio-transfer.php",
+      "blob_sha": "2af00630cd58f483eb6afd5252a72caccd0e0856",
+      "size": 9463
+    },
+    {
+      "path": "bin/release-upgrade.php",
+      "blob_sha": "fa6c55aa233a1fda80162ac02d9a732d47867816",
+      "size": 1459
+    },
+    {
+      "path": "bin/source-worker.php",
+      "blob_sha": "ec63ca8fead5b64ed0bddee0f89af32f4593e4c8",
+      "size": 895
+    },
+    {
+      "path": "bin/workflow-install.php",
+      "blob_sha": "e2a47d41ad3b9e0292bf2dcd1d624da0310133f0",
+      "size": 2723
+    },
+    {
+      "path": "bin/workflow-worker.php",
+      "blob_sha": "4d5e89a6679dec0dad70913a1cdd62fde3b030c2",
+      "size": 492
+    },
+    {
+      "path": "config/.htaccess",
+      "blob_sha": "b66e80882967080d48181b5b53a8be18cc94d610",
+      "size": 19
+    },
+    {
+      "path": "config/installation.example.json",
+      "blob_sha": "303ea83ff0fde8509b795649c1692f86b93708a8",
+      "size": 400
+    },
+    {
+      "path": "database/migrations/001_initial.sql",
+      "blob_sha": "654fd6610b844ff0b6f8ad25699b1d70243d75f1",
+      "size": 10163
+    },
+    {
+      "path": "database/migrations/023_workflow.sql",
+      "blob_sha": "be11cdaf5ce155b5d9e9fbb5b5060a4dd6ef2828",
+      "size": 4749
+    },
+    {
+      "path": "database/migrations/024_commerce.sql",
+      "blob_sha": "6c4655bb533b5f6bddbd6e7c03001c027e0e328f",
+      "size": 878
+    },
+    {
+      "path": "docs/LAUNCH_1.1.0.el.md",
+      "blob_sha": "df96a6b56d1481c08185c647f7c4a0797e6f53db",
+      "size": 18443
+    },
+    {
+      "path": "docs/USER_GUIDE_23.el.md",
+      "blob_sha": "82f4bac32a62fac25ef781e085c21c5e3dfa8140",
+      "size": 26494
+    },
+    {
+      "path": "public/.htaccess",
+      "blob_sha": "739b2d52b42a1d6ff1520361553e0f9cfa743663",
+      "size": 153
+    },
+    {
+      "path": "public/assets/app.css",
+      "blob_sha": "d2862e443a2f4e9f679b1961773a84897351a843",
+      "size": 9129
+    },
+    {
+      "path": "public/assets/app.js",
+      "blob_sha": "c8d27e6799f49ba16abdeee55075fdce33a72912",
+      "size": 8949
+    },
+    {
+      "path": "public/assets/assistant/talos-paperclip-3d.png",
+      "blob_sha": "e311f6ba356c93d4f9c84e5a3e9c05f6a2630482",
+      "size": 816642
+    },
+    {
+      "path": "public/assets/assistant-guide.js",
+      "blob_sha": "3ab6f129aa9a9e7aa28e4b22dcf636642382e6f0",
+      "size": 18522
+    },
+    {
+      "path": "public/assets/assistant.js",
+      "blob_sha": "c8d4b5956718f8c16791eeae1d9ebefa44533534",
+      "size": 6019
+    },
+    {
+      "path": "public/assets/date-picker.js",
+      "blob_sha": "766e1f28c7091a3f6c98adfa8ead816d64b5402f",
+      "size": 9918
+    },
+    {
+      "path": "public/assets/import-progress.js",
+      "blob_sha": "47dbce192cb344414904bdc86c4209825876d1b9",
+      "size": 3635
+    },
+    {
+      "path": "public/assets/import-samples/customers-policies.csv",
+      "blob_sha": "9cd465aad0a8131f678fe19938dcc6c3abe341c3",
+      "size": 445
+    },
+    {
+      "path": "public/assets/import-samples/customers-policies.xml",
+      "blob_sha": "9c310e5eda43a4fc5dec26a3bfaba0997e978ae8",
+      "size": 452
+    },
+    {
+      "path": "public/assets/live-search.js",
+      "blob_sha": "d3bcdba01ebdbd0318a9b4c67b4235d3657f15ad",
+      "size": 5593
+    },
+    {
+      "path": "public/assets/mail-feedback.js",
+      "blob_sha": "1677c889be0c746eb6c55e66e6c7f2577b057dd6",
+      "size": 4361
+    },
+    {
+      "path": "public/assets/talos-design.css",
+      "blob_sha": "580e4a624cabce82206ed5fb7f740679c047b948",
+      "size": 23630
+    },
+    {
+      "path": "public/assets/talos-icons.js",
+      "blob_sha": "452b2c4df210f5c01f7285f8e45576233479dc6e",
+      "size": 47715
+    },
+    {
+      "path": "public/assets/workspace.css",
+      "blob_sha": "3b397ce4d0ce351a6eda7fce19e1656192fbda93",
+      "size": 44081
+    },
+    {
+      "path": "public/commerce.php",
+      "blob_sha": "9e0b6b39ed89588b8e32296c6696cc67e233fcee",
+      "size": 98
+    },
+    {
+      "path": "public/index.php",
+      "blob_sha": "0254f90ecbc3a762f5cc303ba81facd8dfa7877f",
+      "size": 4419
+    },
+    {
+      "path": "public/install.php",
+      "blob_sha": "c106fe5ac00ed726a2079ab82b9aa349db58b8b8",
+      "size": 4658
+    },
+    {
+      "path": "storage/.htaccess",
+      "blob_sha": "b66e80882967080d48181b5b53a8be18cc94d610",
+      "size": 19
+    },
+    {
+      "path": "templates/talos-export-v1.json",
+      "blob_sha": "c8217cf99edfd4c99a7d9dc738c988c9b533f5ee",
+      "size": 861
+    },
+    {
+      "path": "tests/LAUNCH_VALIDATION.json",
+      "blob_sha": "eb9f6073b1ecaa4af343cd2f6200a74d72c3eaa0",
+      "size": 395
+    },
+    {
+      "path": "tests/VALIDATION.json",
+      "blob_sha": "fa59871001ba20f19c526e2afbc4ae2faf34aa1f",
+      "size": 28665
+    },
+    {
+      "path": "tests/WORDPRESS_COMMERCE_VALIDATION.json",
+      "blob_sha": "5b8ea3ba1bf61f8ceebaf188d1ec99837e9cb259",
+      "size": 1278
+    },
+    {
+      "path": "tests/WORKFLOW23_VALIDATION.json",
+      "blob_sha": "aee89e4bf221b08e4f2866ea318c382ae3b2fb22",
+      "size": 3772
+    },
+    {
+      "path": "vendor/DEPENDENCIES.json",
+      "blob_sha": "5fdfe9abd161bfb95bf1c9f71b331972671b7cf3",
+      "size": 664
+    },
+    {
+      "path": "vendor/LUCIDE-LICENSE",
+      "blob_sha": "718bb3f0e44153809972abed31839375804bf652",
+      "size": 3208
+    },
+    {
+      "path": "vendor/phpmailer/LICENSE",
+      "blob_sha": "4362b49151d7b34ef83b3067a8f9c9f877d72a0e",
+      "size": 26530
+    },
+    {
+      "path": "vendor/phpmailer/README.md",
+      "blob_sha": "bf0421f241959130d744b8126e4710ea90b05bae",
+      "size": 16849
+    },
+    {
+      "path": "vendor/phpmailer/composer.json",
+      "blob_sha": "63d0ffd674e575971c23d6900b676e12db862bde",
+      "size": 3016
+    },
+    {
+      "path": "vendor/phpmailer/src/Exception.php",
+      "blob_sha": "09c1a2cfefaa986c846b41743e856c945beff3cd",
+      "size": 1256
+    },
+    {
+      "path": "vendor/phpmailer/src/PHPMailer.php",
+      "blob_sha": "4900cbc43afef9e6bdbc4ae5a862c26d0d496924",
+      "size": 196355
+    },
+    {
+      "path": "vendor/phpmailer/src/SMTP.php",
+      "blob_sha": "f0957b80a919f793be8ee8aa5a3b914655fc8ed5",
+      "size": 53629
+    },
+    {
+      "path": "MANIFEST.sha256",
+      "blob_sha": "241482eab8a27005caeb69d516f67cee3c5e2ecf",
+      "size": 9016
+    }
+  ],
+  "excluded": [],
+  "validation": "Every imported source blob SHA checked against the package; no deployment or new runtime test implied."
+}

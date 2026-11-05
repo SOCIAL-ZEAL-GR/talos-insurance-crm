@@ -1,0 +1,14 @@
+{
+  "version": "1.1.0",
+  "status": "passed_locally",
+  "php_files_linted": 64,
+  "regression_checks": 542,
+  "workflow_commerce_launch_checks": 87,
+  "wordpress_contract_checks": 23,
+  "python_tests": 28,
+  "remote_deployment": false,
+  "real_wordpress_checkout_tested": false,
+  "real_payment_provider_tested": false,
+  "domain": "pending user registration",
+  "commerce_default": "disabled"
+}

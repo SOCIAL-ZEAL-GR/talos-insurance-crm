@@ -13,11 +13,12 @@ try {
     foreach ($files as $oid => $status) {
         $result["files:" . $oid] = $status;
     }
+    if (Talos\wfReady()) $result["workflow"] = Talos\wfWorker();
     echo json_encode(
         $result,
         JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT,
     ) . PHP_EOL;
-    if (array_intersect(array_values($result), ["failed", "busy_or_failed"])) {
+    if (array_intersect(array_filter(array_values($result), "is_string"), ["failed", "busy_or_failed"])) {
         exit(1);
     }
 } catch (Throwable $e) {

@@ -455,7 +455,7 @@ function runOfficeSource(string $oid, ?SourceDriveClient $client = null): array
         );
         $payload = $preset
             ? ["path" => $tmp, "temporary" => false]
-            : sourcePayload($tmp, $meta["name"], sourceDirectory($oid));
+            : sourcePayload($tmp, $meta["name"], sourceDirectory($oid), true, bridgeAccess($oid)['backup_name'] ?? '');
         $payloadSha = hash_file("sha256", $payload["path"]);
         if (
             !$reprocess &&
@@ -490,8 +490,8 @@ function runOfficeSource(string $oid, ?SourceDriveClient $client = null): array
         $head = fread($probe, 32);
         fclose($probe);
         $run = null;
-        if (substr($head, 4, 15) === "BlueByte Backup") {
-            $report = inspectBlueByte(
+        if (substr($head, 4, 15) === "BlueByte Backup" || ($payload['kind'] ?? '') === 'bluebyte_sql_zip') {
+            $report = $payload['report'] ?? inspectBlueByte(
                 $payload["path"],
                 fn($done, $total) => importProgress(
                     $oid,
@@ -523,7 +523,6 @@ function runOfficeSource(string $oid, ?SourceDriveClient $client = null): array
                     $bridge["raw"],
                     $cfg,
                     $bridge["warnings"] ?? [],
-                    blueByteFirstRunAuthorized($oid),
                 );
                 $run = $accepted["run"];
                 $status = $accepted["status"];
@@ -662,22 +661,7 @@ function runScheduledSources(array $skip = []): array
             }
             $cfg = json_decode($r["value"], true);
             $state = setting("drive_source_state", $r["scope_id"], []) ?: [];
-            $resume = blueByteResumeDue($r["scope_id"], $state);
-            if ($resume) {
-                $oid = $r["scope_id"];
-                $nativeFilter = blueByteFilter($oid);
-                setSetting("bluebyte_contact_filter", $nativeFilter, $oid);
-                $cfg["auto_apply"] = true;
-                $cfg["enabled"] = true;
-                $cfg["canonical_source"] =
-                    bridgeAccess($oid)["source_id"] ?? "bluebyte";
-                setSetting("drive_source", $cfg, $oid);
-                sourceAudit($oid, "bluebyte.native.resume", null, [
-                    "engine" => BLUEBYTE_ENGINE,
-                ]);
-            }
             $due =
-                $resume ||
                 !empty($state["pending"]) ||
                 (!empty($cfg["enabled"]) &&
                     (empty($state["checked_at"]) ||
@@ -766,7 +750,7 @@ function acceptSourceExport(
             "SELECT * FROM import_sources WHERE office_id=? AND name=?",
             [$oid, $cfg["canonical_source"] ?? ""],
         );
-        if ((!$source || !$source["last_generated_at"]) && !$firstApproval) {
+        if (!$source || !$source["last_generated_at"]) {
             throw new \DomainException(
                 "Η πρώτη εισαγωγή της πηγής απαιτεί έλεγχο και χειροκίνητη έγκριση.",
             );

@@ -122,6 +122,9 @@ function validDate(string $v, bool $optional = false): ?string
     if ($optional && $v === "") {
         return null;
     }
+    if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/D', $v, $parts)) {
+        $v = $parts[3].'-'.$parts[2].'-'.$parts[1];
+    }
     $d = \DateTimeImmutable::createFromFormat("!Y-m-d", $v);
     if (!$d || $d->format("Y-m-d") !== $v) {
         throw new \DomainException("Μη έγκυρη ημερομηνία.");
@@ -187,7 +190,7 @@ function checkCsrf(): void
         throw new \DomainException("Η φόρμα έληξε. Ανανεώστε τη σελίδα.");
     }
 }
-function currentUser(): ?array
+function authenticatedActor(): ?array
 {
     if (empty($_SESSION["user_id"])) {
         return null;
@@ -205,6 +208,15 @@ function currentUser(): ?array
         return null;
     }
     return $u;
+}
+function currentUser(): ?array
+{
+    $actor = authenticatedActor();
+    if (!$actor) {
+        unset($_SESSION['workspace_test']);
+        return null;
+    }
+    return workspaceEffectiveUser($actor);
 }
 function user(): array
 {
@@ -264,6 +276,7 @@ function catalog(): array
         "overview" => ["view"],
         "analytics" => ["view", "export"],
         "offices" => ["view", "create", "edit"],
+        "workspaces" => ["view", "test"],
         "users" => ["view", "create", "edit", "disable", "assign"],
         "roles" => ["view", "create", "edit", "delete"],
         "subscriptions" => ["view", "edit"],
@@ -281,7 +294,7 @@ function catalog(): array
     $office = [
         "overview" => ["view"],
         "customers" => ["view", "create", "edit", "export"],
-        "policies" => ["view", "create", "edit"],
+        "policies" => ["view", "create", "edit", "export"],
         "renewals" => ["view"],
         "payments" => ["view", "create", "approve"],
         "coverage" => ["view", "edit"],
@@ -299,7 +312,8 @@ function catalog(): array
         "purchases" => ["view", "create"],
         "settings" => ["view", "edit"],
         "audit" => ["view"],
-        "requests" => ["view", "reply"],
+        "requests" => ["view", "create", "reply", "manage"],
+        "tasks" => ["view", "create", "edit", "assign", "generate"],
     ];
     return isPlatform() ? $platform : $office;
 }
@@ -383,9 +397,13 @@ function customerClause(string $column = "customer_id"): array
 function audit(string $action, ?string $id = null, array $details = []): void
 {
     $u = currentUser();
+    $actor = authenticatedActor();
+    if (!empty($_SESSION['workspace_test']) && $u && $actor) {
+        $details['workspace_test'] = ['effective_user_id'=>$u['id'], 'kind'=>$u['kind'], 'mode'=>workspaceDemoMode()?'demo':'read_only'];
+    }
     insert("audit_log", [
         "office_id" => $u["office_id"] ?? null,
-        "actor_id" => $u["id"] ?? null,
+        "actor_id" => $actor["id"] ?? null,
         "action" => $action,
         "entity_id" => $id,
         "details" => json_encode(
@@ -453,6 +471,7 @@ function labels(): array
 {
     return [
         "overview" => "Επισκόπηση",
+        "workspaces" => "Δοκιμή περιβαλλόντων",
         "analytics" => "Στατιστικά",
         "offices" => "Ασφαλιστικά γραφεία",
         "users" => "Χρήστες",
@@ -472,7 +491,7 @@ function labels(): array
         "renewals" => "Ανανεώσεις",
         "payments" => "Πληρωμές",
         "coverage" => "Καλύψεις & ποσά",
-        "products" => "Προϊόντα & συγκρίσεις",
+        "products" => "Προϊόντα & χαρτοφυλάκιο",
         "needs" => "Έλεγχος αναγκών",
         "imports" => "Εισαγωγές & συγχρονισμοί",
         "files" => "Φάκελοι & έγγραφα",
@@ -480,6 +499,7 @@ function labels(): array
         "portal" => "Προσβάσεις ασφαλισμένων",
         "purchases" => "Συνδρομή & αγορές",
         "requests" => "Αιτήματα & επικοινωνία",
+        "tasks" => "Εργασίες",
         "profile" => "Στοιχεία & προτιμήσεις",
         "acceptances" => "Ενημερώσεις & αποδοχές",
     ];

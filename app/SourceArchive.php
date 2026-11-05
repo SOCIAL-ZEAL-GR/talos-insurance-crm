@@ -3,6 +3,21 @@ declare(strict_types=1);
 namespace Talos;
 const SOURCE_MAX_BYTES = 512 * 1024 * 1024;
 const SOURCE_EXPANDED_MAX = 2 * 1024 * 1024 * 1024;
+function validateBackupSelector(string $value): string
+{
+    $value = trim($value);
+    if ($value === '' || strlen($value) > 180 || !preg_match('/\.bak$/iD', $value)
+        || strpbrk($value, "/\\:[]") !== false || preg_match('/[\x00-\x1f\x7f]/', $value)) {
+        throw new \DomainException('Δώστε όνομα ή φίλτρο .bak χωρίς διαδρομή, π.χ. *.01_01048_PAPANAGNOS.bak.');
+    }
+    return $value;
+}
+function backupNameMatches(string $name, string $selector): bool
+{
+    $selector = validateBackupSelector($selector);
+    $pattern = str_replace(['\\*', '\\?'], ['.*', '.'], preg_quote($selector, '/'));
+    return preg_match('/^' . $pattern . '$/iuD', $name) === 1;
+}
 function sourceCp1253(string $bytes): string
 {
     static $points = [
@@ -331,6 +346,7 @@ function sourcePayload(
     string $name,
     string $temporaryDir,
     bool $allowBackup = true,
+    string $backupSelector = '',
 ): array {
     $f = fopen($path, "rb");
     $magic = fread($f, 32);
@@ -343,6 +359,7 @@ function sourcePayload(
         try {
             $total = 0;
             $candidates = [];
+            $databases = [];
             $names = [];
             if ($zip->numFiles > 10000) {
                 throw new \DomainException("Υπερβολικό πλήθος αρχείων ZIP.");
@@ -379,6 +396,27 @@ function sourcePayload(
                 if (preg_match('/\.(json|bck)$/i', $n)) {
                     $candidates[] = $s;
                 }
+                if (preg_match('/\.bak$/i', $n)) {
+                    if (!empty($s['encryption_method'])) {
+                        throw new \DomainException('Κρυπτογραφημένο SQL backup ZIP δεν υποστηρίζεται.');
+                    }
+                    $databases[] = ['name' => basename($n), 'bytes' => (int)$s['size']];
+                }
+            }
+            if ($databases) {
+                if (!$allowBackup || $candidates) {
+                    throw new \DomainException('Το ZIP με SQL .bak χρησιμοποιείται μόνο μέσω της γέφυρας backup και δεν αναμειγνύεται με JSON ή BCK.');
+                }
+                $backupSelector = validateBackupSelector($backupSelector);
+                $matches = array_values(array_filter($databases, fn($d) => backupNameMatches($d['name'], $backupSelector)));
+                if (count($matches) !== 1) {
+                    throw new \DomainException('Το φίλτρο βάσης .bak πρέπει να αντιστοιχεί σε ακριβώς ένα αρχείο του ZIP. Βρέθηκαν: ' . count($matches) . '.');
+                }
+                // The CLI bridge validates and streams the selected .bak; do not expand it in the web process.
+                return ['path' => $path, 'name' => $name, 'temporary' => false, 'kind' => 'bluebyte_sql_zip',
+                    'report' => ['kind' => 'bluebyte_backup', 'format' => 'sql_zip', 'entries' => $zip->numFiles,
+                        'expanded_bytes' => $total, 'reports' => 0, 'databases' => $databases,
+                        'selected_database' => $matches[0]['name'], 'status' => 'awaiting_sql_export']];
             }
             if (count($candidates) !== 1) {
                 throw new \DomainException(

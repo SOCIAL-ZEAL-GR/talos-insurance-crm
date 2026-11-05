@@ -14,6 +14,7 @@ function uiIconFor(string $page): string
         "overview" => "layout-dashboard",
         "analytics" => "chart-no-axes-combined",
         "offices" => "building-2",
+        "workspaces" => "monitor-check",
         "users" => "users-round",
         "roles" => "key-round",
         "subscriptions" => "receipt",
@@ -37,6 +38,7 @@ function uiIconFor(string $page): string
         "mail" => "mail",
         "purchases" => "wallet",
         "requests" => "messages-square",
+        "tasks" => "clipboard-check",
         "profile" => "contact-round",
         "acceptances" => "file-signature",
         "methods" => "landmark",
@@ -53,6 +55,7 @@ function uiTitle(string $page): string
             "methods" => "Τρόποι πληρωμής",
             "profile" => "Στοιχεία & προτιμήσεις",
             "requests" => "Αιτήματα & επικοινωνία",
+            "tasks" => "Οι ενέργειές μου",
             "acceptances" => "Ενημερώσεις & αποδοχές",
             "policy" => "Το συμβόλαιό μου",
         ][$page] ?? pageTitle($page);
@@ -83,6 +86,15 @@ function uiTitle(string $page): string
 }
 function uiDescription(string $page): string
 {
+    if (isPortal()) return [
+        'overview'=>'Ο προσωπικός σας ασφαλιστικός φάκελος, με μια ματιά.',
+        'policies'=>'Περίοδοι ασφάλισης, καλύψεις και κοινοποιημένα έγγραφα.',
+        'files'=>'Τα έγγραφα που έχει διαθέσει το γραφείο στον δικό σας φάκελο.',
+        'payments'=>'Καταχωρισμένα αιτήματα, δήλωση πληρωμής και επιβεβαίωση από το γραφείο.',
+        'requests'=>'Στείλτε ένα αίτημα και διαβάστε την απάντηση του γραφείου.',
+        'profile'=>'Τα στοιχεία σας και ο τρόπος επικοινωνίας που προτιμάτε.',
+        'acceptances'=>'Διαβάστε την ενημέρωση του γραφείου και επιβεβαιώστε την παραλαβή της.',
+    ][$page]??'Ο προσωπικός σας χώρος στο ασφαλιστικό γραφείο.';
     $common = [
         "customers" =>
             "Πελάτες, επικοινωνία, συμβόλαια και στοιχεία που χρειάζονται συμπλήρωση.",
@@ -184,6 +196,7 @@ function uiNavigation(): array
                 ["analytics"],
             ],
             ["offices", "Ασφαλιστικά γραφεία", "building-2", ["offices"]],
+            ["workspaces", "Δοκιμή περιβαλλόντων", "monitor-check", ["workspaces"]],
             ["users", "Χρήστες & ρόλοι", "users-round", ["users", "roles"]],
             [
                 "subscriptions",
@@ -214,6 +227,7 @@ function uiNavigation(): array
             "methods",
             "profile",
             "requests",
+            "tasks",
             "acceptances",
         ]);
     }
@@ -228,8 +242,10 @@ function uiNavigation(): array
             ["renewals", "payments"],
         ],
         ["coverage", "Καλύψεις & ποσά", "shield-plus", ["coverage"]],
-        ["products", "Προϊόντα & συγκρίσεις", "layers-2", ["products"]],
+        ["products", "Προϊόντα & χαρτοφυλάκιο", "layers-2", ["products"]],
         ["needs", "Έλεγχος αναγκών", "clipboard-check", ["needs"]],
+        ["tasks", "Εργασίες", "clipboard-check", ["tasks"]],
+        ["requests", "Αιτήματα & επικοινωνία", "messages-square", ["requests"]],
         ["analytics", "Στατιστικά", "chart-no-axes-combined", ["analytics"]],
         ["imports", "Εισαγωγές & συγχρονισμοί", "refresh-cw", ["imports"]],
         ["audit", "Καταγραφές & έλεγχοι", "folder-check", ["audit", "files"]],
@@ -237,7 +253,7 @@ function uiNavigation(): array
             "portal",
             "Προσβάσεις & φάκελοι",
             "key-round",
-            ["portal", "users", "roles", "requests"],
+            ["portal", "users", "roles"],
         ],
         ["mail", "Επικοινωνία & email", "mail", ["mail"]],
         ["integrations", "Συνδέσεις γραφείου", "plug", ["integrations"]],
@@ -337,7 +353,7 @@ function renderWorkspace(string $page, string $key, string $body): void
         "</div>";
     foreach (uiNavigation() as [$first, $label, $icon, $routes]) {
         $visible = array_values(
-            array_filter($routes, fn($p) => $portal || can($p . ".view")),
+            array_filter($routes, fn($p) => ($portal || can($p . ".view")) && (!in_array($p,["tasks","requests"],true) || (!$platform && wfConfig(officeId())["enabled"] && enabled($p)))),
         );
         if (!$visible) {
             continue;
@@ -359,7 +375,7 @@ function renderWorkspace(string $page, string $key, string $body): void
             (in_array($key, $routes, true) ? ' aria-current="page"' : "") .
             ' href="' .
             e(url($visible[0])) .
-            '">' .
+            '" aria-label="' . e($label) . '" title="' . e($label) . '">' .
             uiIcon($icon) .
             "<span>" .
             e($label) .
@@ -386,17 +402,17 @@ function renderWorkspace(string $page, string $key, string $body): void
         $base .
         "/assets/app.css?v=" .
         e(VERSION) .
-        '"><script defer src="' .
+        '"><link rel="stylesheet" href="' . $base . '/assets/workspace.css?v=' . e(VERSION) . '"><script defer src="' .
         $base .
         "/assets/talos-icons.js?v=" .
         e(VERSION) .
         '"></script><script defer src="' .
         $base .
-        "/assets/app.js?v=" .
+        "/assets/assistant-guide.js?v=" . e(VERSION) . '"></script><script defer src="' . $base . "/assets/assistant.js?v=" . e(VERSION) . '"></script><script defer src="' . $base . "/assets/app.js?v=" .
         e(VERSION) .
         '"></script><script defer src="' .
         $base .
-        "/assets/import-progress.js?v=" .
+        "/assets/date-picker.js?v=" . e(VERSION) . '"></script><script defer src="' . $base . "/assets/live-search.js?v=" . e(VERSION) . '"></script><script defer src="' . $base . "/assets/import-progress.js?v=" .
         e(VERSION) .
         '"></script><script defer src="' .
         $base .
@@ -408,7 +424,7 @@ function renderWorkspace(string $page, string $key, string $body): void
         e(strtoupper($env)) .
         " · " .
         e(VERSION) .
-        '</span></div><div class="tl-shell"><aside class="tl-sidebar" aria-label="Κύρια πλοήγηση"><a class="tl-brand" href="' .
+        '</span></div><div class="tl-shell"><aside class="tl-sidebar" id="tl-sidebar" aria-label="Κύρια πλοήγηση"><button class="sidebar-mobile-close tl-button" type="button" id="sidebar-close" aria-label="Κλείσιμο μενού">×</button><a class="tl-brand" href="' .
         e(url()) .
         '"><span class="tl-brandmark">T</span><div>TALOS<small>Cloud office assistant</small></div></a><div class="tl-office"><span class="tl-officeicon">' .
         uiIcon(
@@ -426,7 +442,7 @@ function renderWorkspace(string $page, string $key, string $body): void
         e($u["name"]) .
         "<small>" .
         e($accountRole) .
-        '</small></div></div></aside><div class="tl-workspace"><header class="tl-topbar"><button class="tl-mobilemenu tl-button" type="button" id="menu-toggle" aria-label="Άνοιγμα μενού" aria-expanded="false" aria-controls="tl-navigation">' .
+        '</small></div></div></aside><button type="button" id="sidebar-backdrop" class="sidebar-backdrop" aria-label="Κλείσιμο μενού" hidden></button><div class="tl-workspace"><header class="tl-topbar"><button class="tl-mobilemenu tl-button" type="button" id="menu-toggle" aria-label="Σύμπτυξη πλαϊνής μπάρας" title="Σύμπτυξη πλαϊνής μπάρας" aria-expanded="true" aria-controls="tl-sidebar">' .
         uiIcon("menu") .
         '</button><div class="tl-location">Χώρος εργασίας <span>/</span> <strong>' .
         e(uiTitle($key)) .
@@ -460,10 +476,10 @@ function renderWorkspace(string $page, string $key, string $body): void
         "</h1><p>" .
         e(uiDescription($page)) .
         "</p></div></div>" .
-        $notice .
+        workspaceTestBanner() . $notice .
         uiSectionTabs($key) .
         $body .
-        "</main><footer>TALOS · " .
+        "</main>" . uiAssistant() . "<footer>TALOS · " .
         e(VERSION) .
         " · " .
         e($env) .
@@ -477,6 +493,7 @@ function paymentMethodsView(): string
     $identity = setting("identity", officeId(), []);
     $accounts = setting("payment_accounts", officeId(), []);
     $s = "";
+    if (!empty($accounts['instructions'])) $s .= box('Οδηγίες γραφείου', '<p>'.nl2br(e($accounts['instructions'])).'</p>');
     foreach ($accounts["banks"] ?? [] as $b) {
         $s .= box(
             $b["name"],
@@ -515,7 +532,7 @@ function uiDetails(array $values): string
             e(
                 $value === "" || $value === null
                     ? "Δεν έχει συμπληρωθεί"
-                    : $value,
+                    : uiTemporalValue($value, str_contains((string)$label, 'UTC') ? 'UTC' : null),
             ) .
             "</strong></div>";
     }
@@ -537,47 +554,14 @@ function uiCustomerHero(array $c): string
         "</h2><small>" .
         e($c["city"]) .
         "</small></div></div>" .
-        uiDetails([
-            "Email" => $c["email"],
-            "Τηλέφωνο" => $c["mobile"] ?: $c["phone"],
-            "Διεύθυνση" => $c["address"],
-            "Ημερομηνία εγγραφής" => $c["registered_on"],
-            "Προτιμώμενη επικοινωνία" =>
-                ["email" => "Email", "phone" => "Τηλέφωνο", "sms" => "SMS"][
-                    $c["channel"]
-                ] ?? $c["channel"],
-            "Αποδοχή προωθητικής επικοινωνίας" => $c["communication_consent"]
-                ? "Ναι"
-                : "Δεν έχει δοθεί",
-        ]) .
-        "</section>";
+        '<div class="hero-contact"><span>Κωδικός πελάτη: '.e(uiCustomerCode($c['external_id'])!==''?uiCustomerCode($c['external_id']):'—').'</span><span>' . e($c['email'] ?: 'Δεν έχει καταγραφεί email') . '</span><span>' . e($c['mobile'] ?: $c['phone'] ?: 'Δεν έχει καταγραφεί τηλέφωνο') . '</span></div></section>';
+
 }
 function uiClientPanels(array $sections): string
 {
-    $s = '<div class="tl-tabs customer-tabs" aria-label="Καρτέλες πελάτη">';
-    foreach ($sections as $key => [$title, $content]) {
-        $s .=
-            '<a class="tl-tab" data-client-tab="' .
-            e($key) .
-            '" href="#customer-' .
-            e($key) .
-            '">' .
-            e($title) .
-            "</a>";
-    }
-    $s .= "</div>";
-    foreach ($sections as $key => [$title, $content]) {
-        $s .=
-            '<section id="customer-' .
-            e($key) .
-            '" data-client-panel="' .
-            e($key) .
-            '">' .
-            $content .
-            "</section>";
-    }
-    return $s;
+    return uiRecordSections($sections);
 }
+
 function uiOfficeChecks(): string
 {
     $s = "";
@@ -601,7 +585,7 @@ function uiOfficeChecks(): string
                 '</small></div><div class="tl-rowend">' .
                 badge("review") .
                 "<small>" .
-                e($p["expires_on"]) .
+                e(uiDate($p["expires_on"])) .
                 "</small></div></div>";
         }
         $s .= box(

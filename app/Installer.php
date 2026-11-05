@@ -178,6 +178,7 @@ function install(array $v): void
         "settings",
         "audit",
         "requests",
+        "tasks",
     ];
     foreach (["Basic", "Medium", "Gold"] as $name) {
         insert("plans", [

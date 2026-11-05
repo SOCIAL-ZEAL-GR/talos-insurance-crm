@@ -1,0 +1,388 @@
+/* TALOS workspace: shared production components, not a separate mockup. */
+#talos-panel-preview .forecast-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:22px 24px 0}
+#talos-panel-preview .forecast-head h2{margin:0 0 8px}
+#talos-panel-preview .forecast-head p{margin:5px 0;color:var(--tl-sub)}
+#talos-panel-preview .forecast-controls{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+#talos-panel-preview .forecast-controls label{min-width:120px;max-width:180px;font-size:11px}
+#talos-panel-preview .forecast-meta{display:flex;gap:20px;flex-wrap:wrap;padding:14px 24px;color:var(--tl-sub);font-size:12px}
+#talos-panel-preview .forecast-chart{padding:0 15px;overflow-x:auto}
+#talos-panel-preview .forecast-chart svg{display:block;width:100%;height:auto;min-width:600px}
+#talos-panel-preview .forecast-chart text{fill:var(--tl-sub);font:11px system-ui,sans-serif}
+#talos-panel-preview .forecast-grid{stroke:var(--tl-line);stroke-width:1}
+#talos-panel-preview .forecast-bar{fill:var(--tl-blue);opacity:.85}
+#talos-panel-preview .forecast-bar:hover{opacity:1;fill:var(--tl-ink)}
+#talos-panel-preview .forecast-unknown{fill:#d58a20}
+#talos-panel-preview .forecast-daily{margin:10px 24px;font-size:12px}
+#talos-panel-preview .forecast-daily summary{cursor:pointer;color:var(--tl-blue);padding:10px 0}
+#talos-panel-preview .forecast-note{margin:12px 24px 22px;color:var(--tl-sub)}
+#talos-panel-preview{--tl-bg:#f5f6fa;--tl-surface:#fff;--tl-ink:#23283e;--tl-sub:#737b91;--tl-line:#e8ebf2;--tl-blue:#6257de;--tl-bluefill:#eeecfc;--tl-solid:#6257de;--tl-on:#fff;font-size:14px;line-height:1.55}
+#talos-panel-preview[data-theme=dark]{--tl-bg:#12151f;--tl-surface:#1c202e;--tl-ink:#edf0f8;--tl-sub:#adb5ca;--tl-line:#30364a;--tl-blue:#b4aaff;--tl-bluefill:#302a4f;--tl-solid:#7a6cea}
+#talos-panel-preview .tl-demo{min-height:27px;padding:5px 24px;font-size:10px;letter-spacing:.04em;background:var(--tl-bluefill);color:var(--tl-blue)}
+#talos-panel-preview .tl-shell{grid-template-columns:226px minmax(0,1fr);min-height:calc(100vh - 27px)}
+#talos-panel-preview .tl-sidebar{padding:28px 17px 20px;border-right:1px solid var(--tl-line);background:var(--tl-surface)}
+#talos-panel-preview .tl-brand{gap:12px;padding:0 9px 24px;font-size:24px;font-weight:650;letter-spacing:2px}
+#talos-panel-preview .tl-brandmark{width:37px;height:41px;border-radius:11px 11px 15px 4px;background:var(--tl-solid);color:var(--tl-on);font-size:25px}
+#talos-panel-preview .tl-brand small{font-size:10px;letter-spacing:.1px;line-height:1.5;font-weight:400}
+#talos-panel-preview .tl-office{padding:14px 10px;margin-bottom:22px;border:1px solid var(--tl-line);border-radius:10px;font-size:12px}
+#talos-panel-preview .tl-office small{font-size:11px}
+#talos-panel-preview .tl-navcaption{font-size:10px;letter-spacing:.07em;line-height:1.6;margin:20px 10px 9px}
+#talos-panel-preview .tl-navitem{padding:11px 12px;margin:4px 0;min-height:43px;font-size:12px;gap:11px;border-radius:8px;color:var(--tl-sub)!important}
+#talos-panel-preview .tl-navitem[aria-current=page]{background:var(--tl-bluefill);color:var(--tl-blue)!important;font-weight:600}
+#talos-panel-preview .tl-navitem:hover{background:var(--tl-bg)}
+#talos-panel-preview .tl-navitem svg{width:17px;height:17px}
+#talos-panel-preview .tl-sidebarbottom{margin-top:28px;padding:18px 8px 0;gap:10px;font-size:12px;border-top:1px solid var(--tl-line)}
+#talos-panel-preview .tl-sidebarbottom small{font-size:10px}
+#talos-panel-preview .tl-topbar{padding:16px 30px;min-height:75px;background:var(--tl-surface)}
+#talos-panel-preview #menu-toggle{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 36px;padding:8px;color:var(--tl-sub);background:transparent;border:1px solid var(--tl-line)}
+#talos-panel-preview #menu-toggle:hover{background:var(--tl-bluefill);color:var(--tl-blue)}
+#talos-panel-preview .tl-location{margin-right:auto}
+#talos-panel-preview .sidebar-mobile-close,#talos-panel-preview .sidebar-backdrop{display:none}
+@media(min-width:651px){
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-shell{grid-template-columns:72px minmax(0,1fr)}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-sidebar{padding:28px 10px 20px;align-items:center;gap:18px}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-brand{padding:0 0 8px;gap:0}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-brand>div,#talos-panel-preview[data-sidebar-collapsed=true] .tl-office,#talos-panel-preview[data-sidebar-collapsed=true] .tl-navcaption,#talos-panel-preview[data-sidebar-collapsed=true] .tl-sidebarbottom>div{display:none}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-sidebar nav{width:100%}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-navitem{width:48px;justify-content:center;padding:12px;margin:4px auto}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-navitem>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #talos-panel-preview[data-sidebar-collapsed=true] .tl-sidebarbottom{padding:16px 0 0;justify-content:center;width:100%}
+}
+#talos-panel-preview .tl-location{font-size:12px}
+#talos-panel-preview .p6-account{font-size:11px}
+#talos-panel-preview .p6-account small{font-size:10px}
+#talos-panel-preview #tl-main{padding:29px 30px 35px;max-width:1600px;margin:auto;min-height:calc(100vh - 160px)}
+#talos-panel-preview .tl-pageheading{margin-bottom:25px}
+#talos-panel-preview h1{font-size:29px;letter-spacing:-.8px;font-weight:650;line-height:1.3}
+#talos-panel-preview h2{font-size:15px;font-weight:600;line-height:1.5}
+#talos-panel-preview h3{font-size:14px}
+#talos-panel-preview p{font-size:12px;line-height:1.7}
+#talos-panel-preview .tl-pageheading p{font-size:12px;margin-top:7px}
+#talos-panel-preview .tl-eyebrow{font-size:10px;letter-spacing:.1em;margin-bottom:8px}
+#talos-panel-preview .tl-box{border:1px solid var(--tl-line);border-radius:12px;box-shadow:0 2px 5px #17263d03;margin-bottom:20px;overflow:hidden}
+#talos-panel-preview .tl-boxhead{padding:19px 20px 15px}
+#talos-panel-preview .tl-boxbody{padding:0 20px 20px}
+#talos-panel-preview .tl-box .tl-box{box-shadow:none;border-radius:9px}
+#talos-panel-preview .tl-metrics{gap:14px;margin-bottom:17px}
+#talos-panel-preview .tl-metric{padding:18px 19px;border-radius:11px;transition:border-color .15s,transform .15s}
+#talos-panel-preview a.tl-metric:hover{border-color:var(--tl-blue);transform:translateY(-2px)}
+#talos-panel-preview .tl-metriclabel{font-size:11px;color:var(--tl-sub)}
+#talos-panel-preview .tl-metriclabel svg{width:16px;height:16px}
+#talos-panel-preview .tl-value{font-size:31px;line-height:1.5;font-weight:650;letter-spacing:-1px;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+#talos-panel-preview .tl-metric small{font-size:10px;display:block;color:var(--tl-sub)}
+#talos-panel-preview .portfolio-context{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--tl-sub);margin:0 0 22px}
+#talos-panel-preview .record-summary-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(230px,1fr);gap:19px}
+#talos-panel-preview .record-summary-grid .tl-box{height:calc(100% - 20px)}
+#talos-panel-preview .forecast-value{font-size:28px;font-weight:650;letter-spacing:-.7px;margin:0 0 10px;font-variant-numeric:tabular-nums}
+#talos-panel-preview .workspace-quicklinks{display:grid;gap:0}
+#talos-panel-preview .workspace-quicklinks a{padding:10px 0;border-bottom:1px solid var(--tl-line);font-size:12px}
+#talos-panel-preview .workspace-quicklinks a:last-child{border:0}
+#talos-panel-preview .tl-grid{grid-template-columns:minmax(0,1.8fr) minmax(235px,1fr);gap:20px}
+#talos-panel-preview .workspace-filters{padding:17px 18px;background:var(--tl-surface);border:1px solid var(--tl-line);border-radius:11px;gap:12px;margin-bottom:19px}
+#talos-panel-preview .workspace-filters label{flex:1;min-width:130px;font-size:11px;margin:0}
+#talos-panel-preview .workspace-filters label:first-of-type{flex:2;min-width:200px}
+#talos-panel-preview .workspace-filters input,#talos-panel-preview .workspace-filters select{min-height:39px;font-size:12px;border-radius:7px}
+#talos-panel-preview .workspace-filters button{min-height:39px;font-size:12px}
+#talos-panel-preview .filter-reset{min-height:39px;font-size:11px}
+#talos-panel-preview table{font-size:12px}
+#talos-panel-preview th{font-size:10px;letter-spacing:.015em;padding:13px 16px;background:var(--tl-bg);color:var(--tl-sub);font-weight:550}
+#talos-panel-preview td{padding:15px 16px;line-height:1.6;border-top:1px solid var(--tl-line);font-size:11px}
+#talos-panel-preview tbody tr:hover{background:var(--tl-bg)}
+#talos-panel-preview td a{font-weight:550}
+#talos-panel-preview .tl-badge{padding:4px 8px;font-size:10px;border-radius:5px;line-height:1.5}
+#talos-panel-preview .column-settings{display:inline-block;padding:8px 12px;border-radius:7px;vertical-align:top;margin-bottom:10px;font-size:11px}
+#talos-panel-preview .column-settings summary{font-size:11px;color:var(--tl-sub)}
+#talos-panel-preview .column-settings[open]{display:block;padding:12px 15px}
+#talos-panel-preview .workspace-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--tl-sub);padding:15px 0 23px}
+#talos-panel-preview .pagination-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#talos-panel-preview .pagination-controls .tl-button{min-height:31px;min-width:31px;padding:6px 9px;font-size:10px}
+#talos-panel-preview .pagination-controls [aria-disabled=true]{opacity:.4;cursor:default}
+#talos-panel-preview .pagination-controls .current-page{background:var(--tl-solid);color:var(--tl-on);border-color:var(--tl-solid)}
+#talos-panel-preview .tl-tabs{gap:18px;padding-bottom:0;margin-bottom:22px;border-bottom:1px solid var(--tl-line)}
+#talos-panel-preview a.tl-tab{padding:11px 2px 13px;border-radius:0;border-bottom:2px solid transparent;font-size:12px;color:var(--tl-sub)}
+#talos-panel-preview a.tl-tab[aria-current=page]{color:var(--tl-blue);background:none;border-bottom-color:var(--tl-blue);font-weight:600}
+#talos-panel-preview .tl-hero{background:var(--tl-surface);padding:21px 23px;border-radius:12px;margin-bottom:22px}
+#talos-panel-preview .tl-hero h2{font-size:22px;letter-spacing:-.5px}
+#talos-panel-preview .tl-hero .tl-avatar{width:51px;height:51px;border-radius:14px;font-size:17px;background:var(--tl-bluefill);color:var(--tl-blue)}
+#talos-panel-preview .tl-hero .tl-details{border-top:1px solid var(--tl-line);padding-top:17px;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+#talos-panel-preview .tl-detailitem>span{font-size:11px;color:var(--tl-sub)}
+#talos-panel-preview .tl-detailitem>strong{font-size:12px;font-weight:500;overflow-wrap:anywhere}
+#talos-panel-preview .tl-details{gap:19px}
+#talos-panel-preview .record-create{background:var(--tl-surface);border:1px dashed var(--tl-line);border-radius:10px;padding:14px 18px;margin-top:20px}
+#talos-panel-preview .record-create>summary{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--tl-blue);font-weight:550}
+#talos-panel-preview .record-create>summary svg{width:17px;height:17px}
+#talos-panel-preview .record-create .tl-box{margin-top:18px;border:0;box-shadow:none}
+#talos-panel-preview .tl-field{font-size:12px}
+#talos-panel-preview .tl-field input,#talos-panel-preview .tl-field textarea,#talos-panel-preview .tl-field select{font-size:13px;padding:11px 12px}
+#talos-panel-preview .tl-button{font-size:11px;min-height:36px;border-radius:7px}
+#talos-panel-preview .record-panel{min-width:0}
+#talos-panel-preview footer{font-size:10px;padding:17px 30px}
+/* Original paperclip character, made from editable CSS geometry. */
+#talos-panel-preview .talos-assistant{position:fixed;right:25px;bottom:24px;z-index:60}
+#talos-panel-preview .assistant-launch{display:flex;align-items:center;gap:12px;padding:11px 17px 11px 13px;border:1px solid var(--tl-line);border-radius:15px;background:var(--tl-surface);box-shadow:0 8px 32px #171b3520;color:var(--tl-ink);font:550 12px/1.5 Inter,system-ui,sans-serif;min-height:66px}
+#talos-panel-preview .paperclip{position:relative;display:block;width:35px;height:48px;border:4px solid var(--tl-blue);border-radius:18px;transform:rotate(13deg);flex-shrink:0}
+#talos-panel-preview .clip-inner{position:absolute;top:8px;left:5px;width:18px;height:28px;border:3px solid var(--tl-blue);border-top:0;border-radius:0 0 12px 12px}
+#talos-panel-preview .clip-eye{position:absolute;top:7px;width:13px;height:15px;background:#fff;border:1.5px solid #333b53;border-radius:50%;z-index:1}
+#talos-panel-preview .clip-eye::after{content:"";position:absolute;width:4px;height:6px;top:5px;left:4px;background:#26304a;border-radius:50%}
+#talos-panel-preview .clip-eye.left{left:-5px}#talos-panel-preview .clip-eye.right{right:-5px}
+#talos-panel-preview .assistant-panel{position:absolute;right:0;bottom:79px;width:min(365px,calc(100vw - 30px));background:var(--tl-surface);border:1px solid var(--tl-line);border-radius:15px;box-shadow:0 14px 60px #171b3525;overflow:hidden}
+#talos-panel-preview .assistant-heading{display:flex;justify-content:space-between;align-items:center;padding:18px;border-bottom:1px solid var(--tl-line)}
+#talos-panel-preview .assistant-heading strong{font-size:14px;display:block}
+#talos-panel-preview .assistant-heading small{font-size:10px;color:var(--tl-sub);display:block;margin-top:3px}
+#talos-panel-preview .assistant-heading button{border:0;background:none;color:var(--tl-sub);font-size:25px;padding:0 7px;min-height:33px}
+#talos-panel-preview .assistant-messages{padding:17px;max-height:210px;overflow:auto;display:grid;gap:10px}
+#talos-panel-preview .assistant-messages p{padding:11px 13px;background:var(--tl-bg);border-radius:9px;font-size:12px;margin:0;color:var(--tl-ink)}
+#talos-panel-preview .assistant-messages .assistant-user{background:var(--tl-bluefill);margin-left:25px}
+#talos-panel-preview .assistant-suggestions{display:flex;flex-wrap:wrap;gap:6px;padding:0 17px 13px}
+#talos-panel-preview .assistant-suggestions button{font-size:10px;color:var(--tl-blue);border:1px solid var(--tl-line);border-radius:6px;background:var(--tl-surface);padding:7px 8px}
+#talos-panel-preview #assistant-form{padding:0 17px}
+#talos-panel-preview #assistant-form label{font-size:11px;display:block;margin:0 0 6px}
+#talos-panel-preview #assistant-form>div{display:flex;gap:6px}
+#talos-panel-preview #assistant-form input{min-width:0;flex:1;padding:10px;font-size:12px}
+#talos-panel-preview #assistant-form button{background:var(--tl-solid);color:var(--tl-on);border:0;border-radius:7px;padding:8px 12px;font-size:11px}
+#talos-panel-preview .assistant-limit{display:block;padding:12px 17px 15px;font-size:10px;color:var(--tl-sub);line-height:1.6}
+@media(max-width:1100px){#talos-panel-preview .tl-shell{grid-template-columns:205px minmax(0,1fr)}#talos-panel-preview #tl-main{padding:25px 23px}#talos-panel-preview .tl-grid{grid-template-columns:1fr}#talos-panel-preview .tl-hero .tl-details{grid-template-columns:repeat(2,minmax(0,1fr))}#talos-panel-preview .record-summary-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:780px){#talos-panel-preview .tl-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#talos-panel-preview .record-summary-grid{grid-template-columns:1fr}#talos-panel-preview .tl-topbar{padding:14px 20px}#talos-panel-preview .workspace-label{display:none}}
+@media(max-width:650px){#talos-panel-preview .tl-shell{grid-template-columns:minmax(0,1fr)}#talos-panel-preview .tl-sidebar{display:none}#talos-panel-preview .tl-sidebar.tl-menuopen{display:flex;position:relative;max-height:none}#talos-panel-preview #tl-main{padding:23px 16px}#talos-panel-preview h1{font-size:25px}#talos-panel-preview .tl-hero .tl-details{grid-template-columns:1fr}#talos-panel-preview .workspace-filters{padding:14px}#talos-panel-preview .workspace-filters label{min-width:120px}#talos-panel-preview .workspace-filters label:first-of-type{min-width:100%}#talos-panel-preview .tl-tabs{gap:14px}#talos-panel-preview .tl-value{font-size:27px}#talos-panel-preview .talos-assistant{right:15px;bottom:15px}#talos-panel-preview .assistant-launch{padding:8px 12px;min-height:57px}#talos-panel-preview .assistant-launch>span:last-child{display:none}#talos-panel-preview .assistant-panel{bottom:68px}#talos-panel-preview .assistant-panel input{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#talos-panel-preview .tl-metric{transition:none}}
+
+#talos-panel-preview .row-secondary{display:block;font-size:10px;color:var(--tl-sub);font-weight:400;line-height:1.6;margin-top:4px}
+#talos-panel-preview .live-search-status{min-height:20px;margin:0 0 12px;font-size:12px;color:var(--tl-sub)}
+#talos-panel-preview #customer-results[aria-busy=true] .tl-tablewrap{opacity:.65}
+#talos-panel-preview .customer-list-id{display:block;font-family:ui-monospace,monospace;font-size:11px;max-width:155px;overflow-wrap:anywhere;color:var(--tl-sub)}
+#talos-panel-preview .customer-phone{display:block;white-space:nowrap;font-size:12px;line-height:1.7}
+#talos-panel-preview #customer-results table td:nth-child(2){min-width:180px}
+#talos-panel-preview #customer-results table td:nth-child(3){overflow-wrap:anywhere;min-width:160px}
+#talos-panel-preview .tl-sidebar nav{gap:0}
+
+#talos-panel-preview .hero-contact{display:flex;gap:24px;flex-wrap:wrap;border-top:1px solid var(--tl-line);padding-top:13px;margin-top:17px;color:var(--tl-sub);font-size:12px}
+
+/* The character itself is the click target; no visible button, frame or caption. */
+#talos-panel-preview .talos-assistant .assistant-launch{background:transparent;border:0;box-shadow:none;padding:0;min-height:0;width:118px;height:144px;border-radius:0;display:block}
+#talos-panel-preview .assistant-character{display:block;width:118px;height:144px;object-fit:contain;filter:drop-shadow(0 9px 8px #22244321);transition:transform .2s ease;pointer-events:none}
+#talos-panel-preview .assistant-character{position:relative}
+#talos-panel-preview .assistant-character>img,#talos-panel-preview .assistant-eyelids{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#talos-panel-preview .assistant-lid{opacity:0;transition:opacity 70ms ease-in-out}
+#talos-panel-preview .assistant-blinking .assistant-lid{opacity:1}
+#talos-panel-preview .assistant-nudge{position:absolute;bottom:145px;right:20px;display:flex;align-items:center;width:max-content;max-width:calc(100vw - 35px);padding:8px 10px;border:1px solid var(--tl-line);border-radius:13px 13px 2px 13px;background:var(--tl-surface);box-shadow:0 7px 24px #171b3520;color:var(--tl-ink)}
+#talos-panel-preview .assistant-nudge[hidden]{display:none}
+#talos-panel-preview .assistant-nudge button{border:0;background:transparent;color:var(--tl-ink);font:inherit;font-size:12px;padding:7px;cursor:pointer}
+#talos-panel-preview .assistant-nudge #assistant-nudge-close{font-size:19px;color:var(--tl-sub)}
+#talos-panel-preview .assistant-attention .assistant-character{animation:talos-greet 1.2s ease-in-out 2}
+#talos-panel-preview .assistant-route{display:inline-block;margin-top:8px;font-weight:600}
+@keyframes talos-greet{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-9px) rotate(-6deg)}65%{transform:translateY(-3px) rotate(5deg)}}
+#talos-panel-preview .assistant-launch:hover .assistant-character,#talos-panel-preview .assistant-launch[aria-expanded=true] .assistant-character{transform:translateY(-4px) rotate(-3deg)}
+#talos-panel-preview .assistant-launch .assistant-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;display:block!important}
+#talos-panel-preview .talos-assistant .assistant-panel{bottom:156px}
+@media(max-width:650px){#talos-panel-preview .talos-assistant .assistant-launch{width:87px;height:111px}#talos-panel-preview .assistant-character{width:87px;height:111px}#talos-panel-preview .talos-assistant .assistant-panel{bottom:121px}}
+@media(prefers-reduced-motion:reduce){#talos-panel-preview .assistant-character{transition:none}#talos-panel-preview .assistant-launch:hover .assistant-character,#talos-panel-preview .assistant-launch[aria-expanded=true] .assistant-character{transform:none}}
+@media(max-width:650px){#talos-panel-preview .assistant-nudge{bottom:115px;right:5px}}
+@media(prefers-reduced-motion:reduce){#talos-panel-preview .assistant-attention .assistant-character,#talos-panel-preview .assistant-lid{animation:none}}
+@media(prefers-reduced-motion:reduce){#talos-panel-preview .assistant-lid{transition:none}}
+@media(max-width:650px){
+ #talos-panel-preview .tl-sidebar.tl-menuopen{position:fixed;inset:0 auto 0 0;width:min(285px,calc(100vw - 56px));height:100dvh;max-height:100dvh;overflow:auto;z-index:101;box-shadow:10px 0 40px #0003;padding-top:52px}
+ #talos-panel-preview .sidebar-mobile-close{display:inline-flex;position:absolute;right:12px;top:10px;font-size:24px;padding:0 10px;background:transparent;color:var(--tl-ink)}
+ #talos-panel-preview .sidebar-backdrop:not([hidden]){display:block;position:fixed;inset:0;width:100%;height:100%;z-index:100;background:#11182770;border:0;border-radius:0}
+}
+
+/* Forecast controls share one baseline; narrow screens wrap as complete controls. */
+#talos-panel-preview .forecast-controls .tl-field{display:flex;flex-direction:column;gap:6px;margin:0;flex:0 1 auto}
+#talos-panel-preview .forecast-controls .tl-field input,#talos-panel-preview .forecast-controls .tl-field select{height:42px;min-height:42px;box-sizing:border-box;margin:0;padding:8px 10px}
+#talos-panel-preview .forecast-controls .tl-button{height:42px;min-height:42px;box-sizing:border-box;margin:0;align-self:flex-end;white-space:nowrap}
+#talos-panel-preview .forecast-line{fill:none;stroke:var(--tl-blue);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#talos-panel-preview .forecast-point{fill:var(--tl-blue);stroke:var(--tl-surface);stroke-width:1}
+#talos-panel-preview .forecast-point:hover{r:5;fill:var(--tl-ink)}
+
+#talos-panel-preview .forecast-mode{padding:0;margin:0;border:0;min-width:0}
+#talos-panel-preview .forecast-mode legend{font-size:11px;color:var(--tl-sub);padding:0 0 6px;line-height:1.55}
+#talos-panel-preview .forecast-mode-options{height:42px;display:flex;gap:3px;padding:3px;background:var(--tl-bg);border:1px solid var(--tl-line);border-radius:9px;box-sizing:border-box}
+#talos-panel-preview .forecast-controls .forecast-mode-choice{min-width:0;max-width:none;margin:0;position:relative;cursor:pointer}
+#talos-panel-preview .forecast-mode-choice input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+#talos-panel-preview .forecast-mode-choice span{display:flex;align-items:center;justify-content:center;width:39px;height:34px;border-radius:6px;color:var(--tl-sub);box-sizing:border-box}
+#talos-panel-preview .forecast-mode-choice svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#talos-panel-preview .forecast-mode-choice input:checked+span{color:var(--tl-blue);background:var(--tl-bluefill);box-shadow:0 1px 3px #00000010}
+#talos-panel-preview .forecast-mode-choice input:focus-visible+span{outline:2px solid var(--tl-blue);outline-offset:2px}
+#talos-panel-preview .forecast-mode-choice:hover span{color:var(--tl-blue)}
+#talos-panel-preview .forecast-area{color:var(--tl-blue);fill:url(#forecast-area-gradient);stroke:none}
+#talos-panel-preview .forecast-line{stroke-width:2.7}
+#talos-panel-preview .forecast-point{r:2.5}
+#talos-panel-preview .forecast-controls label.forecast-mode-choice:not(.tick){display:block;margin:0;padding:0;height:34px;flex:none;line-height:0}
+#talos-panel-preview .forecast-chart svg{color:var(--tl-blue)}
+
+#talos-panel-preview .customer-pagination-right{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap;margin-left:auto}
+#talos-panel-preview .pagination-size .tl-field{display:flex;align-items:center;gap:8px;margin:0;white-space:nowrap;font-size:11px}
+#talos-panel-preview .pagination-size .tl-field select{width:auto;min-width:65px;min-height:32px;padding:5px 8px;margin:0;font-size:11px}
+#talos-panel-preview .customer-pagination .pagination-controls{margin:0}
+
+#talos-panel-preview .customer-export{position:relative;margin:0 0 20px;max-width:400px}
+#talos-panel-preview .customer-export summary{display:flex;align-items:center;gap:8px;cursor:pointer;width:max-content;color:var(--tl-blue);font-size:12px;padding:8px 12px;background:var(--tl-surface);border:1px solid var(--tl-line);border-radius:7px}
+#talos-panel-preview .customer-export summary svg{width:16px;height:16px}
+#talos-panel-preview .customer-export-options{display:flex;flex-direction:column;margin-top:8px;padding:6px;background:var(--tl-surface);border:1px solid var(--tl-line);border-radius:9px}
+#talos-panel-preview .customer-export-options a{padding:10px 12px;border-radius:6px;font-size:12px}
+#talos-panel-preview .customer-export-options a:hover{background:var(--tl-bluefill);color:var(--tl-blue)}
+
+#talos-panel-preview .assistant-messages p{white-space:pre-line}
+#talos-panel-preview .assistant-route{display:inline-block;margin-top:5px;padding:6px 9px;border-radius:6px;background:var(--tl-bluefill);color:var(--tl-blue);font-size:12px;text-decoration:none}
+#talos-panel-preview .policy-branch{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+#talos-panel-preview .policy-branch svg{width:17px;height:17px;flex:none;color:var(--tl-blue)}
+#talos-panel-preview .branch-flame svg{color:#c88730}
+#talos-panel-preview .branch-heart-pulse svg{color:#c15d7f}
+#talos-panel-preview .branch-house svg{color:#368c8c}
+#talos-panel-preview .insurer-source-name{cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+
+#talos-panel-preview .policy-hero .tl-avatar svg{width:31px;height:31px}
+#talos-panel-preview .policy-hero .policy-branch{margin-top:6px;font-size:12px}
+#talos-panel-preview .policy-hero .tl-button{margin-left:auto}
+#talos-panel-preview .policy-title-help{grid-column:1/-1;color:var(--tl-sub);font-size:12px}
+
+#talos-panel-preview .policy-sort-heading{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+#talos-panel-preview .policy-sort-heading>a{color:inherit}
+#talos-panel-preview .policy-sort-arrows{display:inline-flex;align-items:center;gap:2px}
+#talos-panel-preview .policy-sort-arrows a{display:inline-flex;align-items:center;justify-content:center;width:21px;height:25px;color:var(--tl-sub);border-radius:4px;font-size:14px}
+#talos-panel-preview .policy-sort-arrows a.is-active,#talos-panel-preview .policy-sort-arrows a:hover{color:var(--tl-blue);background:var(--tl-bluefill)}
+
+#talos-panel-preview .branch-icon-review{font-size:12px;color:var(--tl-sub);margin:8px 0 15px}
+#talos-panel-preview .branch-icon-review summary{cursor:pointer}
+
+#talos-panel-preview .policy-list-tools{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+#talos-panel-preview .policy-list-tools .column-settings{margin:0}
+#talos-panel-preview .policy-history-toggle{display:flex;align-items:center;gap:7px;margin:0;font-size:12px;color:var(--tl-sub)}
+
+#talos-panel-preview .policy-sort-toggle{display:inline-flex;gap:7px;align-items:center;color:inherit}
+#talos-panel-preview .policy-sort-icon{color:var(--tl-blue);flex:none}
+#talos-panel-preview .branch-filter{flex:1;min-width:160px;font-size:11px;position:relative}
+#talos-panel-preview .branch-picker{margin-top:6px;position:relative}
+#talos-panel-preview .branch-picker summary{display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;cursor:pointer;padding:11px 12px;border:1px solid var(--tl-line);border-radius:7px;background:var(--tl-surface);font-size:13px;min-height:43px;box-sizing:border-box}
+#talos-panel-preview .branch-picker summary::-webkit-details-marker{display:none}
+#talos-panel-preview .branch-selection{display:flex;align-items:center;gap:8px}
+#talos-panel-preview .branch-options{position:absolute;top:100%;left:0;min-width:100%;width:max-content;max-width:min(360px,85vw);max-height:320px;overflow-y:auto;z-index:50;padding:5px;margin-top:4px;background:var(--tl-surface);border:1px solid var(--tl-line);border-radius:8px;box-shadow:0 8px 24px #00000018}
+#talos-panel-preview .branch-options button{display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;background:transparent;color:var(--tl-ink);border:0;box-shadow:none;text-align:left;font-size:12px}
+#talos-panel-preview .branch-options button:hover,#talos-panel-preview .branch-options button[aria-current=true]{background:var(--tl-bluefill);color:var(--tl-blue)}
+#talos-panel-preview .branch-picker svg{width:17px;height:17px;flex:none}
+#talos-panel-preview .policy-history-toggle small{font-size:10px}
+
+#talos-panel-preview th[aria-sort=none] .policy-sort-icon{opacity:.5;color:var(--tl-sub)}
+#talos-panel-preview .policy-hide-menu{border:1px solid var(--tl-line);border-radius:7px;background:var(--tl-surface);font-size:11px;padding:8px 12px;position:relative}
+#talos-panel-preview .policy-hide-menu summary{cursor:pointer;color:var(--tl-sub)}
+#talos-panel-preview .policy-hide-options{padding:12px 3px 3px;display:flex;flex-direction:column;gap:10px;min-width:240px}
+#talos-panel-preview .policy-hide-options .tick{display:flex;align-items:center;gap:8px;margin:0;font-size:12px}
+#talos-panel-preview .policy-hide-options small{max-width:340px;color:var(--tl-sub);font-size:10px;line-height:1.6}
+
+/* Policy filters: one field rhythm, independent of generic label/details margins. */
+#talos-panel-preview #policy-list-filter{display:grid;grid-template-columns:minmax(180px,1.6fr) repeat(4,minmax(0,1fr));align-items:end;gap:14px 12px}
+#talos-panel-preview #policy-list-filter>label:not(.tick),
+#talos-panel-preview #policy-list-filter>.branch-filter{display:grid;gap:6px;margin:0;min-width:0;font-size:11px}
+#talos-panel-preview #policy-list-filter .branch-picker{margin:0}
+#talos-panel-preview #policy-list-filter>label>input,
+#talos-panel-preview #policy-list-filter>label>select,
+#talos-panel-preview #policy-list-filter .branch-picker>summary{height:42px;min-height:42px;padding:10px 12px;font-size:12px;line-height:20px}
+#talos-panel-preview #policy-list-filter .branch-selection{min-width:0;overflow:hidden}
+#talos-panel-preview #policy-list-filter .branch-selection>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#talos-panel-preview #policy-list-filter .policy-filter-actions{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
+#talos-panel-preview #policy-list-filter .policy-filter-actions>button,
+#talos-panel-preview #policy-list-filter .policy-filter-actions>.filter-reset{display:inline-flex;align-items:center;justify-content:center;min-height:39px;padding:9px 13px;border:1px solid var(--tl-line);border-radius:7px;background:var(--tl-surface);color:var(--tl-blue);font-size:12px;line-height:19px}
+#talos-panel-preview #policy-list-filter .policy-filter-actions>button{border-color:var(--tl-solid);background:var(--tl-solid);color:var(--tl-on)}
+/* Keep both menu headers on the same baseline, including while either is open. */
+#talos-panel-preview .policy-list-tools>details,
+#talos-panel-preview .policy-list-tools>details[open]{display:block;margin:0;padding:0;border:1px solid var(--tl-line);border-radius:7px;background:var(--tl-surface);max-width:100%}
+#talos-panel-preview .policy-list-tools>details>summary{display:list-item;box-sizing:border-box;min-height:38px;padding:9px 12px;font-size:11px;line-height:18px;cursor:pointer;color:var(--tl-sub)}
+#talos-panel-preview .policy-list-tools .policy-hide-options{padding:6px 12px 12px;min-width:0;max-width:360px}
+#talos-panel-preview .policy-list-tools .column-settings>.tick{margin:6px 12px 12px}
+@media(max-width:1200px){#talos-panel-preview #policy-list-filter{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:850px){#talos-panel-preview #policy-list-filter{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#talos-panel-preview #policy-list-filter{grid-template-columns:minmax(0,1fr)}#talos-panel-preview #policy-list-filter>label>input,#talos-panel-preview #policy-list-filter>label>select,#talos-panel-preview #policy-list-filter .branch-picker>summary{font-size:16px}}
+
+/* A locale-independent day/month/year field and Monday-first Greek calendar. */
+#talos-panel-preview .date-field{position:relative;min-width:0}
+#talos-panel-preview .forecast-controls>.date-field{margin:0;min-width:150px;max-width:180px}
+#talos-panel-preview .date-field>label.date-caption{display:block;margin:0;font-size:11px;color:var(--tl-sub)}
+#talos-panel-preview .date-control{position:relative;min-width:0}
+#talos-panel-preview .date-field .date-control>input{width:100%;padding-right:42px;font-variant-numeric:tabular-nums}
+#talos-panel-preview .date-control>.date-toggle{position:absolute;right:1px;top:1px;bottom:1px;display:flex;align-items:center;justify-content:center;width:38px;min-height:0;padding:0;border:0;background:transparent;color:var(--tl-sub)}
+#talos-panel-preview .date-calendar{position:fixed;inset:auto;width:320px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;margin:0;padding:12px;border:1px solid var(--tl-line);border-radius:10px;background:var(--tl-surface);color:var(--tl-ink);box-shadow:0 12px 36px #00000026;z-index:1000;font-size:12px}
+#talos-panel-preview .date-calendar-head{display:flex;gap:5px;align-items:center;margin-bottom:10px}
+#talos-panel-preview .date-calendar-head>select{flex:1;min-width:0;width:auto;padding:7px 4px;font-size:12px}
+#talos-panel-preview .date-calendar-head>input{width:66px;min-width:0;padding:7px 4px;font-size:12px}
+#talos-panel-preview .date-calendar-head>button{width:28px;min-height:32px;padding:0;font-size:24px;flex:none}
+#talos-panel-preview .date-calendar .date-calendar-grid{table-layout:fixed;width:100%;border-collapse:collapse;margin:0;font-size:12px}
+#talos-panel-preview .date-calendar-grid th,#talos-panel-preview .date-calendar-grid td{text-align:center;padding:2px;border:0;background:none;font-size:11px;letter-spacing:0}
+#talos-panel-preview .date-calendar-grid th{color:var(--tl-sub);font-weight:500;padding-bottom:7px}
+#talos-panel-preview .date-calendar-grid td>button{display:block;width:100%;min-height:32px;padding:3px;border-radius:6px;font-size:12px;font-variant-numeric:tabular-nums}
+#talos-panel-preview .date-calendar-grid .outside-month{color:var(--tl-sub);opacity:.55}
+#talos-panel-preview .date-calendar-grid [aria-current=date]{box-shadow:inset 0 0 0 1px var(--tl-blue)}
+#talos-panel-preview .date-calendar-grid [aria-pressed=true],#talos-panel-preview .date-calendar-grid button:hover{background:var(--tl-solid);color:var(--tl-on);opacity:1}
+#talos-panel-preview .date-calendar-footer{display:flex;justify-content:space-between;gap:12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--tl-line)}
+#talos-panel-preview .date-calendar-footer>button{padding:6px;color:var(--tl-blue);font-size:12px}
+
+/* Explicit common control metrics also cover renewals/coverage and customer lists. */
+#talos-panel-preview form.workspace-filters>.tl-field{align-content:start;gap:6px;margin-top:0;margin-right:0;margin-bottom:0;margin-left:0}
+#talos-panel-preview form.workspace-filters .branch-picker{margin-top:0;margin-right:0;margin-bottom:0;margin-left:0}
+#talos-panel-preview form.workspace-filters>.tl-field>input,
+#talos-panel-preview form.workspace-filters>.tl-field>select,
+#talos-panel-preview form.workspace-filters .branch-picker>summary{box-sizing:border-box;height:42px;min-height:42px;max-height:42px;margin:0;padding:10px 12px;font-size:12px;line-height:20px}
+#talos-panel-preview .list-tool-menu,
+#talos-panel-preview .list-tool-menu[open],
+#talos-panel-preview .policy-list-tools>.list-tool-menu,
+#talos-panel-preview .policy-list-tools>.list-tool-menu[open]{box-sizing:border-box;display:block;align-self:flex-start;margin-top:0;margin-right:0;margin-bottom:0;margin-left:0;padding:0;border:1px solid var(--tl-line);border-radius:7px;background:var(--tl-surface)}
+#talos-panel-preview .list-tool-menu>summary,
+#talos-panel-preview .policy-list-tools>.list-tool-menu>summary{display:flex;align-items:center;gap:6px;box-sizing:border-box;height:38px;min-height:38px;margin:0;padding:9px 12px;list-style:none;font-size:11px;line-height:18px;cursor:pointer;color:var(--tl-sub)}
+#talos-panel-preview .list-tool-menu>summary::-webkit-details-marker{display:none}
+#talos-panel-preview .list-tool-menu>summary::marker{content:""}
+#talos-panel-preview .list-tool-menu>summary::before{content:"";flex:none;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:5px solid currentColor;transform-origin:2px center}
+#talos-panel-preview .list-tool-menu[open]>summary::before{transform:rotate(90deg)}
+#talos-panel-preview .list-tool-menu.column-settings>.tick{margin:6px 12px 12px}
+@media(max-width:650px){#talos-panel-preview form.workspace-filters>.tl-field>input,#talos-panel-preview form.workspace-filters>.tl-field>select,#talos-panel-preview form.workspace-filters .branch-picker>summary{font-size:16px}}
+
+/* Shared list actions and office operations. */
+#talos-panel-preview .workspace-filters>.policy-filter-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#talos-panel-preview .analytics-controls{justify-content:flex-start;padding:0;gap:12px;margin-bottom:14px}
+#talos-panel-preview .analytics-controls .tick{margin:0;min-height:42px}
+#talos-panel-preview .folder-access-options{max-height:420px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px;margin:12px 0;padding:10px;border:1px solid var(--tl-line);border-radius:7px}
+#talos-panel-preview .folder-access-options>.tick{margin:5px;align-items:flex-start;word-break:break-word}
+
+/* Client portal and explicit administrator test context. */
+#talos-panel-preview .workspace-test-entry{margin:0 0 18px;font-size:12px}
+#talos-panel-preview .workspace-test-banner{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 20px;margin:0 0 22px;border:1px solid var(--tl-blue);border-radius:12px;background:var(--tl-bluefill);color:var(--tl-ink)}
+#talos-panel-preview .workspace-test-banner>div{display:grid;gap:4px;min-width:0}
+#talos-panel-preview .workspace-test-banner span{font-size:12px;overflow-wrap:anywhere}
+#talos-panel-preview .workspace-test-banner form{margin:0;flex-shrink:0}
+#talos-panel-preview .workspace-test-actions{display:flex;flex-wrap:wrap;gap:12px}
+#talos-panel-preview .workspace-test-actions form{margin:0}
+#talos-panel-preview .workspace-test-filter,#talos-panel-preview .portal-list-filter{display:grid;grid-template-columns:minmax(180px,2fr) repeat(2,minmax(150px,1fr)) auto;align-items:end;gap:16px;padding:20px;border:1px solid var(--tl-line);border-radius:12px;background:var(--tl-surface)}
+#talos-panel-preview .workspace-test-filter{grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto;padding:0;border:0}
+#talos-panel-preview .portal-list-filter .tl-field,#talos-panel-preview .workspace-test-filter .tl-field{display:flex;flex-direction:column;gap:6px;margin:0}
+#talos-panel-preview .portal-list-filter input,#talos-panel-preview .portal-list-filter select,#talos-panel-preview .workspace-test-filter input,#talos-panel-preview .workspace-test-filter select{box-sizing:border-box;width:100%;height:44px;min-height:44px;margin:0}
+#talos-panel-preview .portal-filter-actions{display:flex;align-items:center;gap:14px;min-height:44px}
+#talos-panel-preview .portal-welcome{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px 30px;margin:0 0 24px;border:1px solid var(--tl-line);border-radius:16px;background:linear-gradient(120deg,var(--tl-bluefill),var(--tl-surface))}
+#talos-panel-preview .portal-welcome h2{font-size:25px;line-height:1.25;margin:10px 0}
+#talos-panel-preview .portal-welcome p{margin:0;color:var(--tl-sub);max-width:650px}
+#talos-panel-preview .portal-welcome>svg{width:72px;height:72px;flex-shrink:0;color:var(--tl-blue);opacity:.7}
+#talos-panel-preview .portal-overview-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);align-items:start;gap:24px;margin:24px 0}
+#talos-panel-preview .portal-section-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 16px}
+#talos-panel-preview .portal-section-heading h2{font-size:17px;margin:0}
+#talos-panel-preview .portal-policy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:20px;margin:18px 0}
+#talos-panel-preview .portal-policy-card,#talos-panel-preview .portal-payment-card{padding:22px;border:1px solid var(--tl-line);border-radius:14px;background:var(--tl-surface);min-width:0;overflow-wrap:anywhere}
+#talos-panel-preview .portal-policy-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+#talos-panel-preview .portal-policy-card h3{font-size:17px;line-height:1.4;margin:18px 0 6px}
+#talos-panel-preview .portal-policy-card .tl-details,#talos-panel-preview .portal-payment-card .tl-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+#talos-panel-preview .portal-policy-card .tl-details>div,#talos-panel-preview .portal-payment-card .tl-details>div{display:block;padding:0;border:0}
+#talos-panel-preview .portal-policy-card dt,#talos-panel-preview .portal-payment-card dt{font-size:11px;color:var(--tl-sub);margin-bottom:4px}
+#talos-panel-preview .portal-policy-card dd,#talos-panel-preview .portal-payment-card dd{margin:0;font-size:13px}
+#talos-panel-preview .portal-quicklinks{display:grid;gap:0}
+#talos-panel-preview .portal-quicklinks a{display:block;padding:14px 0;border-bottom:1px solid var(--tl-line)}
+#talos-panel-preview .portal-quicklinks a:last-child{border:0}
+#talos-panel-preview .portal-payment-list{display:grid;gap:20px;margin:20px 0}
+#talos-panel-preview .portal-report summary{cursor:pointer;padding:13px 0;color:var(--tl-blue);font-weight:600}
+#talos-panel-preview .portal-report form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:end;padding-top:14px;border-top:1px solid var(--tl-line)}
+#talos-panel-preview .portal-report form>input[type=hidden]{display:none}
+#talos-panel-preview .portal-report .tl-field{margin:0}
+@media(max-width:1050px){#talos-panel-preview .portal-list-filter{grid-template-columns:repeat(2,minmax(0,1fr))}#talos-panel-preview .portal-overview-grid{grid-template-columns:1fr}}
+@media(max-width:650px){#talos-panel-preview .workspace-test-banner{align-items:stretch;flex-direction:column}#talos-panel-preview .workspace-test-banner button{width:100%}#talos-panel-preview .portal-list-filter,#talos-panel-preview .workspace-test-filter,#talos-panel-preview .portal-report form{grid-template-columns:1fr}#talos-panel-preview .portal-welcome{padding:22px}#talos-panel-preview .portal-welcome>svg{display:none}#talos-panel-preview .portal-welcome h2{font-size:22px}#talos-panel-preview .portal-list-filter input,#talos-panel-preview .portal-list-filter select{font-size:16px}}
+
+/* Preview 23: workflow filters keep checkboxes and buttons in separate cells. */
+.wf-filters{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end;margin-bottom:18px}
+.wf-filters .tick{display:flex;align-items:center;gap:8px;min-height:42px;white-space:normal;min-width:0;margin:0}
+.wf-filters .tick input{width:18px;min-width:18px;height:18px;margin:0}
+.wf-filters button{align-self:end;min-height:42px}
+@media(max-width:600px){.wf-filters{grid-template-columns:1fr!important}}
+
+.wf-filters label.tick input[type="checkbox"]{width:18px!important;max-width:18px!important;min-width:18px!important;height:18px!important;flex:0 0 18px!important}

@@ -263,19 +263,10 @@ function bridgeAdminAction(string $action): never
                 $backup === ""
             ) {
                 throw new \DomainException(
-                    "Συμπληρώστε το ακριβές όνομα της βάσης μέσα στο backup.",
+                    "Συμπληρώστε το όνομα ή φίλτρο της βάσης .bak μέσα στο backup.",
                 );
             }
-            if (
-                str_contains($backup, "/") ||
-                str_contains($backup, "\\") ||
-                str_contains($backup, "\0") ||
-                ($backup !== "" && !preg_match('/\.bak$/i', $backup))
-            ) {
-                throw new \DomainException(
-                    "Δώστε ακριβές όνομα .bak, χωρίς διαδρομή.",
-                );
-            }
+            if ($backup !== '') $backup = validateBackupSelector($backup);
             $source = input("bridge_source_id", 150) ?: "bluebyte";
             if (!preg_match('/^[A-Za-z0-9_:.-]{1,150}$/D', $source)) {
                 throw new \DomainException("Μη έγκυρο σταθερό όνομα πηγής.");
@@ -352,6 +343,7 @@ function bridgeAdminAction(string $action): never
             }
             transaction(function () use ($oid, $grant, $cfg, $cred) {
                 setSetting("bridge_access", $grant, $oid);
+                auditOfficeEvent($oid,"bridge.access.saved",["enabled"=>$grant["enabled"],"active"=>$grant["active"]]);
                 setSetting("drive_source", $cfg, $oid);
                 setSetting("drive_source_credentials", $cred, $oid);
                 audit("bridge.office.configured", $oid, [
@@ -517,6 +509,8 @@ function bridgeAdminPanel(): string
     if (!$office) {
         return $s;
     }
+    $s .= opsBridgeSummary($selected);
+    if(can('integrations.edit'))$s.=box('Επεξεργασία κανόνων BlueByte ανά γραφείο',form('bluebyte-rule-save','<input type="hidden" name="office_id" value="'.e($selected).'">'.blueByteFilterForm($selected,true).'<p>Η αποθήκευση αλλάζει τον κανόνα για την επόμενη αξιολόγηση. Δεν τρέχει import, δεν διαγράφει ιστορικό και δεν επανενεργοποιεί την αρχική εισαγωγή όταν έχει ήδη ολοκληρωθεί.</p>'));
     $grant = bridgeAccess($selected);
     $cfg = setting("drive_source", $selected, []) ?: [];
     $cred = setting("drive_source_credentials", $selected, []) ?: [];
@@ -558,7 +552,7 @@ function bridgeAdminPanel(): string
         ) .
         field(
             "backup_name",
-            "BlueByte · ακριβές όνομα βάσης μέσα στο backup",
+            "BlueByte · όνομα ή φίλτρο βάσης .bak μέσα στο backup",
             $grant["backup_name"] ??
                 (mb_strtoupper($office["name"]) === "PAPANAGNOS"
                     ? "01_01048_papanagnos.bak"

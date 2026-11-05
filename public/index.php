@@ -45,6 +45,7 @@ try {
             session_destroy();
             redirect("login");
         }
+        if ($a === "assistant-ask") { Talos\assistantEndpoint(); }
         action($a);
         exit();
     }
@@ -68,6 +69,7 @@ try {
     if ($page === "download") {
         download((string) ($_GET["id"] ?? ""));
     }
+    if ($page === "policy-export") { Talos\exportPoliciesCsv(); }
     renderPage($page);
 } catch (Throwable $ex) {
     $id = bin2hex(random_bytes(5));
@@ -76,6 +78,13 @@ try {
         $ex instanceof DomainException
             ? $ex->getMessage()
             : "Η ενέργεια δεν ολοκληρώθηκε. Κωδικός ελέγχου: " . $id;
+    if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["action"] ?? "") === "assistant-ask") {
+        http_response_code($ex instanceof DomainException ? 400 : 500);
+        header("Content-Type: application/json; charset=utf-8");
+        header("Cache-Control: private, no-store");
+        echo json_encode(["handled"=>true,"text"=>$msg,"links"=>[]], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
     if (
         $_SERVER["REQUEST_METHOD"] === "POST" &&
         session_status() === PHP_SESSION_ACTIVE

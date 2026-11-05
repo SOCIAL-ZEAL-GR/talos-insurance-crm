@@ -4,6 +4,10 @@ namespace Talos;
 /** All writes require POST + CSRF in the entry point, then permissions here. */
 function action(string $a): never
 {
+    if (in_array($a, ['workspace-start','workspace-stop','workspace-demo-create'], true)) workspaceAction($a);
+    workspaceGuardAction($a);
+    if ($a === "commerce-save") commerceSave();
+    if (str_starts_with($a, "wf-") || in_array($a, ["request-create", "request-reply"], true)) wfAction($a);
     $id = input("id", 32);
     $u = user();
     if ($u["kind"] === "office") {
@@ -82,6 +86,7 @@ function action(string $a): never
     ) {
         bridgeAdminAction($a);
     }
+    if(in_array($a,['bluebyte-rule-save','wordpress-save','wordpress-grant-save','wordpress-test'],true))operationsAction($a);
     switch ($a) {
         case "office-save":
             need("offices.create");
@@ -349,6 +354,7 @@ function action(string $a): never
             redirect("users");
         case "folder-access":
             need("users.edit");
+            need("users.assign");
             if (isPlatform()) {
                 throw new \DomainException(
                     "Η πρόσβαση φακέλων ανήκει στο γραφείο.",
@@ -383,6 +389,7 @@ function action(string $a): never
             if ($id) {
                 scoped("customers", $id);
             }
+            wfCrmGuard("customer", $id ? scoped("customers", $id) : null);
             $name = required("name");
             $mail = input("email", 190);
             if ($mail !== "") {
@@ -426,6 +433,7 @@ function action(string $a): never
                 }
             }
             audit("customer.saved", $id);
+            flash("Τα στοιχεία αποθηκεύτηκαν.");
             redirect("customer", ["id" => $id]);
         case "note-save":
             need("notes.create");
@@ -443,6 +451,7 @@ function action(string $a): never
         case "policy-save":
             need($id ? "policies.edit" : "policies.create");
             $old = $id ? scoped("policies", $id) : null;
+            wfCrmGuard("policy", $old);
             $cid = required("customer_id", 32);
             scoped("customers", $cid);
             if ($old && $old["customer_id"] !== $cid) {
@@ -469,7 +478,7 @@ function action(string $a): never
                 "branch" => input("branch", 100),
                 "starts_on" => validDate(input("starts_on"), true),
                 "expires_on" => validDate(required("expires_on")),
-                "gross_cents" => cents(required("gross")),
+                "gross_cents" => cents(input("gross"), true),
                 "net_cents" => cents(input("net"), true),
                 "commission_bps" =>
                     input("commission") === ""
@@ -498,6 +507,7 @@ function action(string $a): never
                 );
             }
             audit("policy.saved", $id);
+            flash("Το συμβόλαιο αποθηκεύτηκε.");
             redirect("policy", ["id" => $id]);
         case "coverage-save":
             need("coverage.edit");
@@ -574,6 +584,7 @@ function action(string $a): never
                 $id,
             );
             audit("payment.reported", $id);
+            flash('Η δήλωση πληρωμής υποβλήθηκε για έλεγχο από το γραφείο.');
             redirect("payments");
         case "payment-review":
             need("payments.approve");
@@ -836,31 +847,19 @@ function action(string $a): never
             redirect("imports");
         case "needs-save":
             need("needs.edit");
-            $cid = required("customer_id", 32);
-            scoped("customers", $cid);
-            insert("needs", [
-                "id" => uid(),
-                "office_id" => officeId(),
-                "customer_id" => $cid,
-                "finding" => required("finding"),
-                "next_action" => input("next_action"),
-                "due_on" => validDate(input("due_on"), true),
-                "created_at" => now(),
-            ]);
-            audit("needs.created", $cid);
-            redirect("needs");
+            if($id)scoped('needs',$id);
+            $cid=required('customer_id',32);scoped('customers',$cid);
+            $status=input('status',20)?:'open';
+            if(!in_array($status,['open','in_progress','closed'],true))throw new \DomainException('Μη έγκυρη κατάσταση ανάγκης.');
+            $data=['customer_id'=>$cid,'finding'=>required('finding'),'next_action'=>input('next_action'),'due_on'=>validDate(input('due_on'),true),'status'=>$status];
+            if($id)update('needs',$data,$id);else insert('needs',['id'=>uid(),'office_id'=>officeId(),'created_at'=>now()]+$data);
+            audit('needs.saved',$id?:$cid);redirect('needs');
         case "product-save":
             need("products.edit");
-            insert("products", [
-                "id" => uid(),
-                "office_id" => officeId(),
-                "name" => required("name"),
-                "insurer" => input("insurer", 150),
-                "branch" => input("branch", 100),
-                "description" => input("description"),
-                "created_at" => now(),
-            ]);
-            redirect("products");
+            if($id)scoped('products',$id);
+            $data=['name'=>required('name'),'insurer'=>input('insurer',150),'branch'=>input('branch',100),'description'=>input('description')];
+            if($id)update('products',$data,$id);else insert('products',['id'=>uid(),'office_id'=>officeId(),'created_at'=>now()]+$data);
+            audit('product.saved',$id?:null);redirect('products');
         case "request-create":
             if (!isPortal()) {
                 throw new \DomainException("Απαιτείται πύλη ασφαλισμένου.");
@@ -876,6 +875,7 @@ function action(string $a): never
                 "updated_at" => now(),
             ]);
             audit("request.created");
+            flash('Το αίτημά σας καταχωρίστηκε. Θα δείτε την απάντηση του γραφείου εδώ.');
             redirect("requests");
         case "request-reply":
             need("requests.reply");
@@ -991,6 +991,7 @@ function action(string $a): never
                 $u["customer_id"],
             );
             audit("profile.preferences");
+            flash('Οι προτιμήσεις επικοινωνίας αποθηκεύτηκαν.');
             redirect("profile");
         case "acceptance-save":
             if (!isPortal()) {
@@ -1013,6 +1014,7 @@ function action(string $a): never
                 ],
             );
             audit("information.accepted");
+            flash('Καταγράφηκε η παραλαβή της ενημέρωσης του γραφείου.');
             redirect("acceptances");
         default:
             throw new \DomainException("Άγνωστη ενέργεια.");
@@ -1041,6 +1043,7 @@ function officeCatalog(): array
             "settings",
             "audit",
             "requests",
+            "tasks",
         ],
         true,
     );
